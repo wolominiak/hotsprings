@@ -1,0 +1,78 @@
+(()=>{"use strict";
+const $=s=>document.querySelector(s),A=window.Android,P=DATA.places,by=Object.fromEntries(P.map(p=>[p.id,p]));
+const mem={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let lang=mem.get("lang",null)||((navigator.language||"en").toLowerCase().startsWith("pl")?"pl":"en"),t=T[lang];
+let saved=new Set(mem.get("saved",[])),view="map",filter="all",me=null,sel=null,open=null;
+const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',saved:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',wild:'<path d="M8 4c-2 2.5 2 4 0 7M12 4c-2 2.5 2 4 0 7M16 4c-2 2.5 2 4 0 7M4 16c2.7 3.5 13.3 3.5 16 0"/>',pool:'<path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 19.5c2 2 4 2 6 0s4-2 6 0 4 2 6 0M8 12V6a2 2 0 0 1 4 0M16 12V6"/>',ban:'<path d="M6 6l12 12M18 6 6 18"/>'};
+I.lagoon=I.wild;
+const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
+const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const st=p=>{if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
+const cls=s=>({open:"",permission:"warn",season:"warn"})[s]??"bad";
+const isOff=p=>["closed","look"].includes(p.status);
+const col=p=>isOff(p)?"off":p.type;
+const season=p=>t.months[p.season[0]-1]+" - "+t.months[p.season[1]-1];
+const price=p=>p.fee!=="paid"?t["f_"+p.fee]:p.price?(p.ticket||p.type==="lagoon"?t.from:"{x}, "+t.fee1).replace("{x}",t.f_paid).replace("{p}",p.price):p.ticket?t.seeprice:t.f_paid;
+const dist=p=>{if(!me)return null;const r=Math.PI/180,a=(p.lat-me[0])*r,b=(p.lon-me[1])*r,h=Math.sin(a/2)**2+Math.cos(me[0]*r)*Math.cos(p.lat*r)*Math.sin(b/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const km=p=>{const d=dist(p);return d==null?"":d<10?d.toFixed(1).replace(".",lang==="pl"?",":".")+" km":Math.round(d)+" km"};
+const F={all:()=>1,now:p=>st(p)==="open",free:p=>p.fee!=="paid"&&!isOff(p),lagoon:p=>p.type==="lagoon",wild:p=>p.type==="wild",pool:p=>p.type==="pool"};
+/* mapa */
+const map=window.MAP=L.map("map",{zoomControl:false,minZoom:5,maxZoom:18,maxBounds:[[61.5,-29],[68.5,-9]],maxBoundsViscosity:.8});
+map.attributionControl.setPrefix(false).setPosition("bottomleft");
+L.geoJSON(ICELAND,{interactive:false,style:{color:"#8fa79f",weight:1,fillColor:"#eef1ea",fillOpacity:1}}).addTo(map);
+map.createPane("tiles2").style.zIndex=410;map.getPane("tiles2").style.pointerEvents="none";
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap",pane:"tiles2"}).addTo(map);
+map.getPane("markerPane").style.zIndex=650;
+map.fitBounds([[63.3,-24.4],[66.5,-13.6]]);
+const layer=L.layerGroup().addTo(map);let meM=null,mk={};
+const short=p=>p.temp?p.temp.replace(/^(\d+)-(\d+)$/,"$1-$2")+"°":"";
+function pins(){layer.clearLayers();mk={};const z=map.getZoom(),vis=P.filter(F[filter]),taken=[];
+  const rank=p=>(p.id===sel?-9:0)+(isOff(p)?3:0)+(p.type==="pool"?2:0)+(p.ticket?-1:0);
+  [...vis].sort((a,b)=>rank(a)-rank(b)).forEach(p=>{const q=map.latLngToLayerPoint([p.lat,p.lon]);
+    const w=p.temp&&!isOff(p)?52:36,hit=z<13&&p.id!==sel&&taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<30);
+    let icon;if(hit)icon=L.divIcon({className:"dot "+col(p),iconSize:[12,12]});
+    else{taken.push({x:q.x,y:q.y,w});icon=L.divIcon({className:"pin "+col(p)+(p.id===sel?" sel":""),html:`<b>${isOff(p)?ic("ban"):short(p)||ic(p.type)}</b>`,iconSize:[0,0]})}
+    mk[p.id]=L.marker([p.lat,p.lon],{icon,title:p.name,alt:p.name,zIndexOffset:hit?-500:p.id===sel?9000:0}).on("click",()=>pick(p.id)).addTo(layer)})}
+map.on("zoomend",pins);map.on("click",()=>pick(null));
+function pick(id){sel=id;const k=$("#peek");k.hidden=!id;$("#v-map").classList.toggle("peeking",!!id);if(id)k.innerHTML=row(by[id]);pins()}
+/* listy */
+function row(p){const s=st(p);return `<button class="row ${col(p)}" data-id="${p.id}"><span class="tmp">${isOff(p)?ic("ban"):short(p)||ic(p.type)}</span><span class="t"><strong>${p.name}</strong><small>${t[p.region]}</small><small><span class="st ${cls(s)}">${t["s_"+s]}</span>${isOff(p)?"":" · "+(p.fee==="paid"?t.f_paid:t.f_free)}</small></span><span class="km">${km(p)}</span></button>`}
+const order=a=>me?a.sort((x,y)=>dist(x)-dist(y)):a.sort((x,y)=>x.name.localeCompare(y.name,"is"));
+function lists(){const q=norm($("#q").value.trim()),a=order(P.filter(p=>F[filter](p)&&(!q||norm(p.name+" "+p.nav+" "+t[p.region]).includes(q))));
+  $("#sum").textContent=a.length?(me?t.near:t.count).replace("{n}",a.length):"";$("#list").innerHTML=a.map(row).join("")||`<p class="empty">${t.nomatch}</p>`;
+  $("#saved").innerHTML=order(P.filter(p=>saved.has(p.id))).map(row).join("")||`<p class="empty">${t.nosaved}</p>`}
+/* karta miejsca */
+function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHTML="";return}
+  const p=by[id],s=st(p),tk=p.ticket&&!isOff(p),n=p.note[lang],sd=t["d_"+s].replace("{m}",p.season?season(p):"");
+  const r=[[t.r_price,isOff(p)?"":price(p)],[t.r_temp,p.temp?p.temp+" °C":""],[t.r_change,isOff(p)?"":t["c_"+p.changing]],[t.r_access,isOff(p)?"":t["a_"+p.access]],[t.r_season,p.season?season(p):""]].filter(x=>x[1]);
+  d.innerHTML=`<div class="body"><header class="hero ${col(p)}"><svg class="steam" viewBox="0 0 24 24"><path d="M6 2c-4 5 4 8 0 14M12 1c-4 5 4 9 0 16M18 2c-4 5 4 8 0 14"/></svg>
+  <div class="bar"><button id="back" aria-label="${t.back}">${ic("back")}</button><button id="fav" class="${saved.has(id)?"on":""}" aria-label="${saved.has(id)?t.unsave:t.save}">${ic("saved")}</button></div>
+  ${p.temp&&!isOff(p)?`<div class="big">${p.temp}<i>°C</i></div>`:""}<h1>${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></header>
+  <div class="status ${cls(s)}">${t["s_"+s]}<small>${sd}</small></div>
+  <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}
+  <dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>
+  <p class="src">${p.exact?"":t.approx+" "}${t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))}</p></div>
+  ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
+  d.hidden=false;$("#back").onclick=()=>detail(null);
+  $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
+  if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.nav));
+  if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
+const url=u=>A?A.openUrl(u):window.open(u);
+let tm;function toast(m){const e=$("#toast");e.textContent=m;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,3500)}
+/* polozenie */
+function locate(quiet){navigator.geolocation.getCurrentPosition(g=>{me=[g.coords.latitude,g.coords.longitude];if(meM)meM.remove();meM=L.marker(me,{icon:L.divIcon({className:"me",iconSize:[18,18]}),interactive:false}).addTo(map);
+  const inside=me[0]>63&&me[0]<67&&me[1]>-25&&me[1]<-13;if(inside)map.setView(me,9);else if(!quiet)map.panTo(me);lists();if(sel)pick(sel)},()=>quiet||toast(t.noloc),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+$("#locate").onclick=()=>locate(false);
+/* widoki */
+function show(v){view=v;$("#toast").hidden=true;["map","list","saved","about"].forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll("#nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));if(v==="map")map.invalidateSize()}
+function chips(){["#chips-map","#chips-list"].forEach(s=>{const e=$(s),x=e.scrollLeft;e.innerHTML=Object.keys(F).map(k=>`<button data-f="${k}" aria-pressed="${k===filter}">${t[k]}</button>`).join("");e.scrollLeft=x})}
+function render(){t=T[lang];document.documentElement.lang=lang;$("#nav").innerHTML=["map","list","saved","about"].map(v=>`<button data-v="${v}">${ic(v)}<span>${t[v]}</span></button>`).join("");
+  $("#t-list").textContent=t.h_list;$("#t-saved").textContent=t.saved;$("#q").placeholder=t.search;$("#q").setAttribute("aria-label",t.search);$("#locate").setAttribute("aria-label",t.locate);
+  $("#v-about").innerHTML=t.aboutHtml(A?A.version():"dev");$("#v-about").querySelectorAll(".lnk").forEach(b=>b.insertAdjacentHTML("beforeend",ic("go")));
+  $("#lang").innerHTML=[["pl","Polski"],["en","English"]].map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===lang}">${l[1]}</button>`).join("");chips();lists();show(view);if(sel)pick(sel)}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.v)show(d.v);else if(d.f){filter=d.f;chips();lists();if(sel&&!F[filter](by[sel]))pick(null);else pins();$("#v-list").scrollTop=0}else if(d.id)detail(d.id);else if(d.l){lang=d.l;mem.set("lang",lang);render()}else if(d.url)url(d.url)});
+$("#q").oninput=lists;
+window.onBack=()=>{if(open){detail(null);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
+render();pins();if(A&&A.hasLocation())locate(true);
+})();

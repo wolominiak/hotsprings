@@ -1,0 +1,211 @@
+package com.vesturlabs.hotsprings;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String CUSTOM_TABS = "android.support.customtabs.action.CustomTabsService";
+    private static final int REQ_LOCATION = 7;
+    private WebView web;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFFF4F6F5);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, in) -> {
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setGeolocationEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(Math.min(130, Math.round(100 * getResources().getConfiguration().fontScale)));
+        // Serwer kafelkow OSM wymaga, aby aplikacja sie przedstawiala.
+        s.setUserAgentString(s.getUserAgentString() + " IcelandHotSprings/" + versionName() + " (" + getPackageName() + ")");
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                return HOST.equals(u.getHost()) ? asset(u.getPath()) : null;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (HOST.equals(r.getUrl().getHost())) return false;
+                openExternal(r.getUrl().toString());
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (hasLocationPermission()) {
+                    cb.invoke(origin, true, false);
+                } else {
+                    geoCallback = cb;
+                    geoOrigin = origin;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+                }
+            }
+        });
+        web.loadUrl("https://" + HOST + "/index.html");
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::goBack);
+        }
+    }
+
+    private WebResourceResponse asset(String path) {
+        try {
+            String p = path.substring(1);
+            String mime = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript"
+                    : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+            return new WebResourceResponse(mime, mime.startsWith("text/") ? "utf-8" : null, getAssets().open(p));
+        } catch (IOException e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code == REQ_LOCATION && geoCallback != null) {
+            geoCallback.invoke(geoOrigin, hasLocationPermission(), false);
+            geoCallback = null;
+        }
+    }
+
+    private void goBack() {
+        web.evaluateJavascript("window.onBack?onBack():false", r -> { if (!"true".equals(r)) finish(); });
+    }
+
+    @Override
+    public void onBackPressed() {
+        goBack();
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
+        }
+    }
+
+    private void openExternal(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException ignored) {
+        }
+    }
+
+    /** Przegladarka obslugujaca Custom Tabs: najpierw domyslna, potem Chrome, potem dowolna. */
+    private String browserPackage() {
+        PackageManager pm = getPackageManager();
+        List<String> all = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentServices(new Intent(CUSTOM_TABS), 0)) all.add(r.serviceInfo.packageName);
+        ResolveInfo def = pm.resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY);
+        if (def != null && all.contains(def.activityInfo.packageName)) return def.activityInfo.packageName;
+        if (all.contains("com.android.chrome")) return "com.android.chrome";
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** Wskazany pakiet przegladarki sprawia, ze link nie otworzy sie w aplikacji GetYourGuide. */
+    private void openInBrowser(String url) {
+        String pkg = browserPackage();
+        if (pkg == null) {
+            openExternal(url);
+            return;
+        }
+        Bundle extras = new Bundle();
+        extras.putBinder("android.support.customtabs.extra.SESSION", null);
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg);
+        i.putExtras(extras);
+        i.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFFFFFFFF);
+        i.putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1);
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            openExternal(url);
+        }
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void openTicket(String url) {
+            Uri u = Uri.parse(url);
+            if ("https".equals(u.getScheme()) && "www.getyourguide.com".equals(u.getHost())) runOnUiThread(() -> openInBrowser(url));
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url.startsWith("https://")) runOnUiThread(() -> openExternal(url));
+        }
+
+        @JavascriptInterface
+        public boolean isOnline() {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        }
+
+        @JavascriptInterface
+        public boolean hasLocation() {
+            return hasLocationPermission();
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return versionName();
+        }
+    }
+}
