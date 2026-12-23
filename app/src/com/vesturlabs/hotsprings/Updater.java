@@ -31,6 +31,7 @@ final class Updater {
     private JSONObject latest;
     private long lastCheck;
     private boolean waitingForPermission;
+    private boolean confirming;
     private boolean closed;
 
     private final BroadcastReceiver status = new BroadcastReceiver() {
@@ -39,9 +40,11 @@ final class Updater {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                confirming = true;
+                send("inst", "");
                 if (confirm != null) activity.startActivity(confirm);
-                send("idle", "");
             } else if (s != PackageInstaller.STATUS_SUCCESS) {
+                confirming = false;
                 send(s == PackageInstaller.STATUS_FAILURE_ABORTED ? "idle" : "err", "");
             }
         }
@@ -65,6 +68,14 @@ final class Updater {
             waitingForPermission = false;
             if (activity.getPackageManager().canRequestPackageInstalls()) install();
             else send("idle", "");
+        } else if (confirming) {
+            // Udana instalacja zamyka aplikacje. Jesli po chwili nadal dziala, okno instalacji zamknieto.
+            web.postDelayed(() -> {
+                if (confirming) {
+                    confirming = false;
+                    send("idle", "");
+                }
+            }, 20000);
         } else if (lastCheck > 0 && System.currentTimeMillis() - lastCheck > EVERY_MS) {
             check(false);
         }
@@ -74,7 +85,7 @@ final class Updater {
         lastCheck = System.currentTimeMillis();
         new Thread(() -> {
             try {
-                JSONObject j = new JSONObject(new String(get(BASE + "latest.json?t=" + System.currentTimeMillis(), 20000), "UTF-8"));
+                JSONObject j = new JSONObject(new String(get(BASE + "latest.json?t=" + System.currentTimeMillis(), 20000, false), "UTF-8"));
                 if (j.getInt("versionCode") > BuildConfig.VERSION_CODE) {
                     latest = j;
                     send("new", j.getString("versionName"));
@@ -96,14 +107,16 @@ final class Updater {
             activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName())));
             return;
         }
+        send("load", "0");
         new Thread(() -> {
             try {
                 String file = j.getString("file");
                 if (!file.matches("[A-Za-z0-9._-]+\\.apk")) throw new IOException("file");
-                byte[] apk = get(BASE + file, MAX_BYTES);
+                byte[] apk = get(BASE + file, MAX_BYTES, true);
                 StringBuilder hex = new StringBuilder();
                 for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) hex.append(String.format("%02x", b));
                 if (!hex.toString().equals(j.getString("sha256"))) throw new IOException("sha256");
+                send("inst", "");
                 commit(apk);
             } catch (Exception e) {
                 send("err", "");
@@ -127,19 +140,27 @@ final class Updater {
         }
     }
 
-    private static byte[] get(String url, int max) throws IOException {
+    private byte[] get(String url, int max, boolean progress) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         c.setUseCaches(false);
+        c.setRequestProperty("Accept-Encoding", "identity");
         try {
             if (c.getResponseCode() != 200) throw new IOException("http");
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[16384];
+                int total = c.getContentLength();
+                int shown = 0;
                 for (int n; (n = in.read(buf)) > 0; ) {
                     out.write(buf, 0, n);
                     if (out.size() > max) throw new IOException("size");
+                    int pct = total > 0 ? (int) (100L * out.size() / total) : 0;
+                    if (progress && pct >= shown + 5) {
+                        shown = pct;
+                        send("load", String.valueOf(pct));
+                    }
                 }
                 return out.toByteArray();
             }

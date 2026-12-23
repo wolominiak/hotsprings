@@ -79,10 +79,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(d.v)show(d.v);else if(d.f){filter=d.f;chips();lists();if(sel&&!F[filter](by[sel]))pick(null);else pins();$("#v-list").scrollTop=0}else if(d.id)detail(d.id);else if(d.l){lang=d.l;mem.set("lang",lang);render()}else if(d.url)url(d.url)});
 $("#q").oninput=lists;
 /* aktualizacje (tylko poza Google Play) */
-let up=null,busy=false;
-function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.querySelector("span").textContent=t.u_new.replace("{v}",up);$("#upd-go").textContent=busy?t.u_load:t.u_go;$("#upd-go").disabled=busy;$("#upd-x").innerHTML=ic("ban");$("#upd-x").setAttribute("aria-label",t.u_later)}
-$("#upd-go").onclick=()=>{busy=true;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
-window.onUpdate=(ev,v)=>{if(ev==="new")up=v;else{busy=false;if(ev!=="idle")toast(t["u_"+ev])}upd()};
+let up=null,busy="",pct=0;
+function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.classList.toggle("busy",!!busy);e.classList.toggle("inst",busy==="inst");$("#upd-bar").style.width=pct+"%";e.querySelector("span").textContent=busy==="load"?t.u_load.replace("{p}",pct):busy==="inst"?t.u_inst:t.u_new.replace("{v}",up);$("#upd-go").textContent=t.u_go;$("#upd-x").innerHTML=ic("ban");$("#upd-x").setAttribute("aria-label",t.u_later)}
+$("#upd-go").onclick=()=>{busy="load";pct=0;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
+window.onUpdate=(ev,v)=>{if(ev==="new"){if(!busy)up=v}else if(ev==="load"||ev==="inst"){busy=ev;pct=ev==="inst"?100:+v}else{busy="";if(ev!=="idle")toast(t["u_"+ev])}upd()};
 window.onBack=()=>{if(open){detail(null);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
 render();pins();if(A&&A.hasLocation())locate(true);
 })();
