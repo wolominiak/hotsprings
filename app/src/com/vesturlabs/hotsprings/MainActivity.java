@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
+    private Updater updater;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,6 +66,11 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (updater != null) updater.check(false);
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -108,6 +114,7 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        if (BuildConfig.UPDATES) updater = new Updater(this, web);
         web.loadUrl("https://" + HOST + "/index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::goBack);
@@ -148,7 +155,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (updater != null) updater.onResume();
+    }
+
+    @Override
     protected void onDestroy() {
+        if (updater != null) updater.close();
         web.destroy();
         super.onDestroy();
     }
@@ -230,6 +244,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean hasLocation() {
             return hasLocationPermission();
+        }
+
+        @JavascriptInterface
+        public boolean updatesOn() {
+            return updater != null;
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            if (updater != null) runOnUiThread(() -> updater.check(true));
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            if (updater != null) runOnUiThread(() -> updater.install());
         }
 
         @JavascriptInterface

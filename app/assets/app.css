@@ -64,6 +64,7 @@ dl{margin:20px 20px 0;border-top:1px solid var(--line)}dl div{display:flex;justi
 #nav{display:flex;background:var(--card);border-top:1px solid var(--line)}
 #nav button{flex:1;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--soft)}
 #nav button[aria-current=page]{color:var(--water)}#nav button[aria-current=page] svg{stroke-width:2.4}
+#upd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;background:var(--ink);color:#fff}#upd span{flex:1;font-weight:600;line-height:1.3}#upd-go{min-height:44px;padding:0 16px;border-radius:12px;background:var(--sulphur);color:var(--ink);font-weight:700}#upd-go:disabled{opacity:.7}#upd-x{width:44px;height:44px;display:grid;place-items:center}
 /* o aplikacji */
 #v-about{padding:20px 20px 32px}#v-about h2{font-size:19px;line-height:1.3;margin:28px 0 8px;font-weight:700}#v-about p,#v-about ul{margin:0 0 10px;max-width:38em}#v-about ul{padding-left:20px}#v-about li{margin-bottom:6px}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.seg button{flex:1;height:48px;text-align:center;font-weight:600}.seg [aria-pressed=true]{background:var(--ink);color:#fff}

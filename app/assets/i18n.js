@@ -1,4 +1,5 @@
 window.T={pl:{
+u_new:"Jest nowa wersja {v}",u_go:"Aktualizuj",u_load:"Pobieram...",u_later:"Później",u_check:"Sprawdź aktualizacje",u_none:"Masz najnowszą wersję.",u_err:"Nie udało się pobrać aktualizacji. Spróbuj ponownie później.",u_allow:"Zezwól na instalowanie z tej aplikacji i wróć tutaj.",
 map:"Mapa",list:"Lista",saved:"Zapisane",about:"O aplikacji",search:"Szukaj po nazwie",h_list:"Miejsca do kąpieli",
 all:"Wszystkie",free:"Darmowe",lagoon:"Laguny i spa",wild:"Dzikie i małe",pool:"Baseny",now:"Dostępne teraz",
 t_lagoon:"Laguna",t_wild:"Źródło",t_pool:"Basen",
@@ -22,6 +23,7 @@ aboutHtml:v=>`<h1>O aplikacji</h1><h2>Język</h2><div class="seg" id="lang"></di
 <h2>Mapa</h2><p>Mapa: © autorzy OpenStreetMap. Zarys wyspy bez internetu: Natural Earth.</p>
 <h2>Wydawca</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Islandia</p><p>Wersja ${v}</p>`},
 en:{
+u_new:"New version {v} is available",u_go:"Update",u_load:"Downloading...",u_later:"Later",u_check:"Check for updates",u_none:"You have the latest version.",u_err:"Could not download the update. Try again later.",u_allow:"Allow installs from this app, then come back here.",
 map:"Map",list:"List",saved:"Saved",about:"About",search:"Search by name",h_list:"Places to soak",
 all:"All",free:"Free",lagoon:"Lagoons & spas",wild:"Wild & small",pool:"Pools",now:"Available now",
 t_lagoon:"Lagoon",t_wild:"Hot spring",t_pool:"Pool",

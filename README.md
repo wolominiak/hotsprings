@@ -4,6 +4,7 @@ Android (min. 8.0), po polsku i angielsku. Interfejs: `app/assets`, powłoka: `a
 
 - **Miejsca:** edytuj `tools/make_places.py` (status, cena, link do biletu, opisy PL/EN).
 - **Budowanie:** `BT=... ANDROID_JAR=... ./build.sh`, wynik w `build/`. Numer wersji: `VERSION_NAME`, `VERSION_CODE` (kod musi rosnąć przy każdej aktualizacji).
+- **Aktualizacje:** `./release.sh` buduje APK i zapisuje go w `update/` razem z `latest.json`. Po wypchnięciu na `main` zainstalowane apki pokażą pasek z przyciskiem. Do sklepu buduj z `PLAY=1`, wtedy ten mechanizm znika.
 - **Klucz:** `keys/test.keystore` służy tylko do testów. Do Google Play potrzebny jest osobny klucz, poza repo, i pakiet AAB.
 - **Linki GYG:** partner `JIO7LWL`, kampania `hotsprings_app`, zawsze w przeglądarce.
 - **Zdjęcia:** płatne miejsca pokazują zdjęcie z widżetu GYG. Własne zdjęcie: zapisz je jako `app/assets/photos/<id>.jpg` (id z `make_places.py`, np. `hellulaug.jpg`, około 1200 px szerokości) i zbuduj. Trafi na górę karty i zastąpi widżet.

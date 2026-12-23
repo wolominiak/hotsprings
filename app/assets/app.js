@@ -73,10 +73,16 @@ function chips(){["#chips-map","#chips-list"].forEach(s=>{const e=$(s),x=e.scrol
 function render(){t=T[lang];document.documentElement.lang=lang;$("#nav").innerHTML=["map","list","saved","about"].map(v=>`<button data-v="${v}">${ic(v)}<span>${t[v]}</span></button>`).join("");
   $("#t-list").textContent=t.h_list;$("#t-saved").textContent=t.saved;$("#q").placeholder=t.search;$("#q").setAttribute("aria-label",t.search);$("#locate").setAttribute("aria-label",t.locate);
   $("#v-about").innerHTML=t.aboutHtml(A?A.version():"dev");$("#v-about").querySelectorAll(".lnk").forEach(b=>b.insertAdjacentHTML("beforeend",ic("go")));
+  if(A&&A.updatesOn()){$("#v-about").insertAdjacentHTML("beforeend",`<button class="btn" id="chk" style="width:100%">${t.u_check}</button>`);$("#chk").onclick=()=>A.checkUpdate()}upd();
   $("#lang").innerHTML=[["pl","Polski"],["en","English"]].map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===lang}">${l[1]}</button>`).join("");chips();lists();show(view);if(sel)pick(sel)}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.v)show(d.v);else if(d.f){filter=d.f;chips();lists();if(sel&&!F[filter](by[sel]))pick(null);else pins();$("#v-list").scrollTop=0}else if(d.id)detail(d.id);else if(d.l){lang=d.l;mem.set("lang",lang);render()}else if(d.url)url(d.url)});
 $("#q").oninput=lists;
+/* aktualizacje (tylko poza Google Play) */
+let up=null,busy=false;
+function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.querySelector("span").textContent=t.u_new.replace("{v}",up);$("#upd-go").textContent=busy?t.u_load:t.u_go;$("#upd-go").disabled=busy;$("#upd-x").innerHTML=ic("ban");$("#upd-x").setAttribute("aria-label",t.u_later)}
+$("#upd-go").onclick=()=>{busy=true;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
+window.onUpdate=(ev,v)=>{if(ev==="new")up=v;else{busy=false;if(ev!=="idle")toast(t["u_"+ev])}upd()};
 window.onBack=()=>{if(open){detail(null);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
 render();pins();if(A&&A.hasLocation())locate(true);
 })();
