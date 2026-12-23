@@ -1,4 +1,5 @@
 """Zrodla niepotwierdzone na miejscu (typ "spring", status "check"): polozenie z mapy NI (+-500 m), temperatury z raportu OS-2024-19.
+Fiordy Zachodnie: westfjords_opisy.py + EN ponizej. Reszta kraju: data/reszta_do_sprawdzenia.json (cert: p/h/u jak wyzej, n = brak w raporcie).
 Po sprawdzeniu w terenie przenies miejsce do WILD w places_extra.py i dopisz jego numer do SKIP."""
 import json, pathlib
 from westfjords_opisy import D
@@ -77,5 +78,12 @@ def rows():
         i = g["id"]
         if i in SKIP: continue
         n, _, a, b, year, cert, area, pl = D[i]
-        yield dict(id="s" + i, name=NAME.get(i, n), lat=g["lat"], lon=g["lon"], temp=f(a) if f(a) == f(b) else f"{f(a)}-{f(b)}", year=year, hot=a > 46, hotpart=a <= 46 < b,
+        yield dict(id="s" + i, name=NAME.get(i, n), region="westfjords", lat=g["lat"], lon=g["lon"], temp=f(a) if f(a) == f(b) else f"{f(a)}-{f(b)}", year=year, hot=a > 46, hotpart=a <= 46 < b,
             sure=cert != "u", access="boat" if i in {"575", "576", "578", "459"} else "walk", pl=PL.get(i, pl), en=EN[i])
+    for o in json.loads((pathlib.Path(__file__).parent.parent / "data/reszta_do_sprawdzenia.json").read_text("utf-8")):
+        if o["id"] in SKIP: continue
+        a, b, n = o["a"], o["b"], o["cert"] == "n"
+        yield dict(id="s" + o["id"], name=o["name"], region=o["reg"], lat=o["lat"], lon=o["lon"], temp="" if n else f(a) if f(a) == f(b) else f"{f(a)}-{f(b)}", year=o["year"], hot=a > 46, hotpart=a <= 46 < b,
+            sure=o["cert"] != "u", access=o["acc"],
+            pl=o["pl"] or "Oficjalna mapa zaznacza tu ciepłe źródło, ale nie mamy jego opisu ani temperatury." + (" W okolicy są wrzące źródła i kruchy grunt, więc trzymaj się szlaku." if o.get("maybehot") else ""),
+            en=o["en"] or "The official map marks a warm spring here, but we have no description or temperature for it." + (" There are boiling springs and fragile ground in the area, so keep to the trail." if o.get("maybehot") else ""))

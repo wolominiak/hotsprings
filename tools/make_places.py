@@ -245,7 +245,7 @@ for i, name, reg, lat, lon, pl, en in POOLS_APPROX:
     p(i, name, "pool", reg, lat, lon, 0, "paid", "open", None, "", "yes", "road", "", None, pl, en, S, SE)
 from unverified import rows
 for u in rows():
-    p(u["id"], u["name"], "spring", "westfjords", u["lat"], u["lon"], 0, "free", "check", None, u["temp"], "no", u["access"], "", None, u["pl"], u["en"],
+    p(u["id"], u["name"], "spring", u["region"], u["lat"], u["lon"], 0, "free", "check", None, u["temp"], "no", u["access"], "", None, u["pl"], u["en"],
       *(("Za gorące na kąpiel. Nie wkładaj ręki ani nogi.", "Too hot to bathe in. Do not put a hand or foot in.") if u["hot"] else
         ("Część wypływów parzy. Zacznij od sprawdzenia temperatury.", "Some of the outlets are scalding. Test the temperature first.") if u["hotpart"] else ("", "")), q=f"{u['lat']},{u['lon']}")
     P[-1]["year"], P[-1]["hot"], P[-1]["sure"] = u["year"], u["hot"], u["sure"]

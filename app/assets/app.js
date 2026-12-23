@@ -3,14 +3,14 @@ const $=s=>document.querySelector(s),A=window.Android,P=DATA.places,by=Object.fr
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let lang=mem.get("lang",null)||((navigator.language||"en").toLowerCase().startsWith("pl")?"pl":"en"),t=T[lang];
 let saved=new Set(mem.get("saved",[])),view="map",filter="all",me=null,sel=null,open=null;
-const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',saved:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',wild:'<path d="M8 4c-2 2.5 2 4 0 7M12 4c-2 2.5 2 4 0 7M16 4c-2 2.5 2 4 0 7M4 16c2.7 3.5 13.3 3.5 16 0"/>',pool:'<path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 19.5c2 2 4 2 6 0s4-2 6 0 4 2 6 0M8 12V6a2 2 0 0 1 4 0M16 12V6"/>',ban:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',saved:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',wild:'<path d="M8 4c-2 2.5 2 4 0 7M12 4c-2 2.5 2 4 0 7M16 4c-2 2.5 2 4 0 7M4 16c2.7 3.5 13.3 3.5 16 0"/>',pool:'<path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 19.5c2 2 4 2 6 0s4-2 6 0 4 2 6 0M8 12V6a2 2 0 0 1 4 0M16 12V6"/>',ban:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 I.lagoon=I.spring=I.wild;
 const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
 const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const st=p=>{if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
-const cls=s=>({open:"",permission:"warn",season:"warn",check:"warn"})[s]??"bad";
+const st=p=>{if(rep[p.id])return rep[p.id].ok?"yes":"gone";if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
+const cls=s=>({open:"",permission:"warn",season:"warn",check:"warn",yes:""})[s]??"bad";
 const isOff=p=>["closed","look"].includes(p.status);
-const isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"");
+const rep=mem.get("rep",{}),isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"")+(rep[p.id]?rep[p.id].ok?" yes":" gone":"");
 const season=p=>t.months[p.season[0]-1]+" - "+t.months[p.season[1]-1];
 const price=p=>p.fee!=="paid"?t["f_"+p.fee]:p.price?(p.ticket||p.type==="lagoon"?t.from:"{x}, "+t.fee1).replace("{x}",t.f_paid).replace("{p}",p.price):p.ticket?t.seeprice:t.f_paid;
 const dist=p=>{if(!me)return null;const r=Math.PI/180,a=(p.lat-me[0])*r,b=(p.lon-me[1])*r,h=Math.sin(a/2)**2+Math.cos(me[0]*r)*Math.cos(p.lat*r)*Math.sin(b/2)**2;return 12742*Math.asin(Math.sqrt(h))};
@@ -25,12 +25,13 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribu
 map.getPane("markerPane").style.zIndex=650;
 map.fitBounds([[63.3,-24.4],[66.5,-13.6]]);
 const layer=L.layerGroup().addTo(map);let meM=null,mk={};
-const short=p=>p.temp?p.temp.replace(/^(\d+)-(\d+)$/,"$1-$2")+"°":"";
+const RT={a:"<30",b:"30-36",c:"37-41",d:"42-45",e:">45"};
+const short=p=>rep[p.id]&&rep[p.id].t?RT[rep[p.id].t]+"°":p.temp?p.temp.replace(/^(\d+)-(\d+)$/,"$1-$2")+"°":"";
 function pins(){layer.clearLayers();mk={};const z=map.getZoom(),vis=P.filter(F[filter]),taken=[];
   const rank=p=>(p.id===sel?-9:0)+(isOff(p)?3:0)+(isNew(p)?2.5:p.type==="pool"?2:0)+(p.ticket?-1:0);
   [...vis].sort((a,b)=>rank(a)-rank(b)).forEach(p=>{const q=map.latLngToLayerPoint([p.lat,p.lon]);
     const w=p.temp&&!isOff(p)?52:36,hit=z<13&&p.id!==sel&&taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<30);
-    let icon;if(hit)icon=L.divIcon({className:"dot "+col(p),iconSize:[12,12]});
+    if(hit&&z<7&&isNew(p)&&!rep[p.id]&&filter!=="check")return;let icon;if(hit)icon=L.divIcon({className:"dot "+col(p),iconSize:[12,12]});
     else{taken.push({x:q.x,y:q.y,w});icon=L.divIcon({className:"pin "+col(p)+(p.id===sel?" sel":""),html:`<b>${isOff(p)?ic("ban"):short(p)||ic(p.type)}</b>`,iconSize:[0,0]})}
     mk[p.id]=L.marker([p.lat,p.lon],{icon,title:p.name,alt:p.name,zIndexOffset:hit?-500:p.id===sel?9000:0}).on("click",()=>pick(p.id)).addTo(layer)})}
 map.on("zoomend",pins);map.on("click",()=>pick(null));
@@ -50,13 +51,20 @@ function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHT
   ${p.temp&&!isOff(p)?`<div class="big">${p.temp}<i>°C</i></div>`:""}<h1>${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></header>
   <div class="status ${cls(s)}">${t["s_"+s]}<small>${sd}</small></div>
   <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}
-  <dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
+  ${isNew(p)?`<section class="rep" id="rep"></section>`:""}<dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
   <p class="src">${isNew(p)?t.approx2+(p.sure?"":" "+t.unsure)+"</p></div>":(p.exact?"":t.approx+" ")+t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))+"</p></div>"}
   ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${isNew(p)?t.onmap:t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
-  d.hidden=false;$("#back").onclick=()=>detail(null);
+  d.hidden=false;if(isNew(p))repUi(p);$("#back").onclick=()=>detail(null);
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
   if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
+/* zgloszenie uzytkownika: rep[id]={ok,t,d}, na razie tylko w telefonie */
+function repUi(p){const e=$("#rep"),r=rep[p.id];
+  e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}${r?`<p class="sv">${t.rp_saved.replace("{d}",r.d.split("-").reverse().join("."))} <button id="rep-x">${t.rp_undo}</button></p>`:""}`;
+  const put=x=>{if(x)rep[p.id]={...x,d:new Date().toLocaleDateString("sv")};else delete rep[p.id];mem.set("rep",rep);const y=$("#detail .body").scrollTop;detail(p.id);$("#detail .body").scrollTop=y;lists();sel?pick(sel):pins()};
+  e.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>put(b.dataset.r==="1"?{ok:true,t:r&&r.t||""}:{ok:false,t:""}));
+  e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>put({ok:true,t:r.t===b.dataset.k?"":b.dataset.k}));
+  if(r)$("#rep-x").onclick=()=>put(null)}
 /* Zdjecie oferty z oficjalnego widzetu GYG. Znika, gdy miejsce ma wlasne zdjecie w photos/ */
 function gyg(p){if(!p.tour||p.photo||isOff(p)||(A?!A.isOnline():!navigator.onLine))return "";
   const u="https://widget.getyourguide.com/default/activities.frame?widget=activities&partner_id=JIO7LWL&number_of_items=1&cmp=hotsprings_app&tour_ids="+p.tour+"&locale_code="+(lang==="pl"?"pl-PL":"en-US");

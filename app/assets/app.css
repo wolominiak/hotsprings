@@ -71,3 +71,10 @@ dl{margin:20px 20px 0;border-top:1px solid var(--line)}dl div{display:flex;justi
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.seg button{flex:1;height:48px;text-align:center;font-weight:600}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
 .lnk{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--line);font-weight:600}.lnk svg:not(.x){width:20px;height:20px;color:var(--soft)}
 #toast{position:absolute;left:16px;right:16px;bottom:88px;z-index:40;background:var(--ink);color:#fff;padding:14px 16px;border-radius:14px;font-weight:550}
+/* zgloszenia */
+.pin.spring.yes:not(.sel) b{background:var(--c);color:#fff;border-color:#fff}.dot.spring.yes{background:var(--c);border-color:#fff}.row.spring.yes .tmp{background:var(--c);color:#fff}
+.spring.gone{--c:#7a8385}
+.rep{margin:20px 20px 0;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.rep h2{font-size:18px;margin:0 0 12px;line-height:1.3}.rep p{margin:14px 0 8px}
+.two{display:flex;gap:8px}.two button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ink);border-radius:12px;font-weight:650;padding:0 8px;line-height:1.2}.two svg:not(.x){width:20px;height:20px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-weight:600;white-space:nowrap}
+.rep [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.rep .sv{font-size:14px;color:var(--soft);margin-bottom:0}.rep .sv button{font-weight:650;color:var(--ink);text-decoration:underline;padding:8px 6px}
