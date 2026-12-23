@@ -115,9 +115,10 @@ p("hellulaug","Hellulaug","wild","westfjords",65.5772,-23.1596,1,"free","open",N
   "Kamienny basen tuż nad morzem, kilka kroków od drogi 60 koło Flókalundur. Z wody patrzysz prosto na Vatnsfjörður.",
   "A stone pool right by the sea, a few steps from road 60 near Flókalundur. You look straight out over Vatnsfjörður.",
   "Nie ma przebieralni ani toalety. Na parkingu bywa skrzynka na datki.","No changing room or toilet. There may be a donation box at the car park.")
-p("krosslaug","Krosslaug (Birkimelur)","wild","westfjords",65.5197,-23.4056,1,"free","open",None,"40-42","basic","road","",None,
+p("krosslaug","Krosslaug (Birkimelur)","wild","westfjords",65.5197,-23.4056,1,"donation","open",None,"40-42","basic","road","",None,
   "Mały gorący basen z kamieni na brzegu Barðaströnd, a obok większy, chłodniejszy basen do pływania.",
-  "A small hot stone pool on the Barðaströnd shore, next to a larger, cooler swimming pool.", q="65.5197,-23.4056")
+  "A small hot stone pool on the Barðaströnd shore, next to a larger, cooler swimming pool.",
+  "Opiekuje się nim miejscowy klub młodzieżowy, więc w sezonie może obowiązywać mała opłata.", "Looked after by a local youth club, so there may be a small fee in season.", q="65.5197,-23.4056")
 p("reykjafjardarlaug","Reykjafjarðarlaug","wild","westfjords",65.6230,-23.4689,1,"donation","open",None,"","basic","road","",None,
   "Betonowy basen przy drodze 63 w Arnarfjörður, a kilka metrów wyżej naturalne, gorętsze oczko w trawie.",
   "A concrete pool by road 63 in Arnarfjörður, with a hotter natural pool in the grass a few metres above.",
@@ -234,6 +235,15 @@ p("egilsstadir","Egilsstaðir","pool","east",65.2600,-14.4040,0,"paid","open",No
 p("vik","Vík í Mýrdal","pool","south",63.4190,-19.0110,0,"paid","open",None,"","yes","road","",None,
   "Mały basen z gorącą wanną, dobry na rozgrzewkę po czarnej plaży Reynisfjara.",
   "A small pool with a hot tub, good for warming up after the black beach at Reynisfjara.",S,SE,q="Sundlaug Vík í Mýrdal, Iceland")
+# --- miejsca z OpenStreetMap ---
+from places_extra import FIX, WILD, POOLS
+for i, name, reg, lat, lon, ok, fee, status, season, temp, ch, acc, price, pl, en, *n in WILD:
+    p(i, name, "wild", reg, lat, lon, ok, fee, status, season, temp, ch, acc, price, None, pl, en, *n, q=f"{lat},{lon}" if ok else f"{name}, Iceland")
+for i, name, reg, lat, lon, pl, en, *season in POOLS:
+    p(i, name, "pool", reg, lat, lon, 1, "paid", "open", season[0] if season else None, "", "yes", "road", "", None, pl, en, S, SE, q=f"{lat},{lon}")
+for x in P:
+    if x["id"] in FIX: x["lat"], x["lon"] = FIX[x["id"]]; x["exact"] = 1
+assert FIX.keys() <= {x["id"] for x in P}
 # Numery ofert GYG do widzetu ze zdjeciem (zdjecie wyswietla GYG, nic nie kopiujemy)
 TOUR = {"hvammsvik": 535004, "reykjabod": 1320212}
 PHOTOS = pathlib.Path(__file__).parent.parent / "app/assets/photos"

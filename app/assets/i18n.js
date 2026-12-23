@@ -8,7 +8,7 @@ s_open:"Otwarte",s_season:"Poza sezonem",s_permission:"Zapytaj o zgodę",s_close
 d_open:"Dostępne według ostatniej kontroli danych.",d_season:"Zwykle dostępne: {m}. Decyduje stan dróg.",d_permission:"Miejsce na prywatnym terenie.",d_closed:"Nie jedź tu na kąpiel.",d_look:"Tylko do oglądania.",
 f_free:"Darmowe",f_donation:"Darmowe, mile widziany datek",f_paid:"Płatne",
 r_price:"Wstęp",r_temp:"Woda",r_change:"Przebieralnia",r_access:"Dojazd",r_season:"Sezon",
-c_yes:"Tak",c_basic:"Prosta",c_no:"Brak",a_road:"Autem",a_walk:"Autem, potem pieszo",a_4x4:"4x4, tylko latem",a_guided:"Z przewodnikiem",
+c_yes:"Tak",c_basic:"Prosta",c_no:"Brak",a_road:"Autem",a_walk:"Autem, potem pieszo",a_4x4:"4x4, tylko latem",a_4x4y:"4x4 lub wyższe auto",a_boat:"Łodzią albo pieszo",a_guided:"Z przewodnikiem",
 from:"Płatne, od ok. {p} ISK",fee1:"ok. {p} ISK",seeprice:"Płatne, cena przy bilecie",
 buy:"Kup bilet",go:"Nawiguj",back:"Wróć",save:"Zapisz",unsave:"Usuń z zapisanych",locate:"Pokaż moje położenie",
 nonet:"Potrzebujesz połączenia, żeby kupić bilet.",noloc:"Nie udało się ustalić położenia. Sprawdź, czy lokalizacja jest włączona.",nomatch:"Nic nie pasuje. Zmień filtr albo szukaną nazwę.",
@@ -20,7 +20,7 @@ aboutHtml:v=>`<h1>O aplikacji</h1><h2>Język</h2><div class="seg" id="lang"></di
 <h2>Warunki w drodze</h2><button class="lnk" data-url="https://umferdin.is/">Stan dróg: umferdin.is</button><button class="lnk" data-url="https://www.vedur.is/">Pogoda: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Bezpieczeństwo: safetravel.is</button>
 <h2>Bilety i rezerwacje</h2><p>Bilety kupujesz na stronie GetYourGuide. Jeśli kupisz przez link z aplikacji, możemy otrzymać prowizję. Nie płacisz przez to więcej.</p><p>Aplikacja jest niezależna i nie jest prowadzona przez GetYourGuide ani przez opisywane miejsca.</p>
 <h2>Prywatność</h2><p>Nie zakładasz konta i nie zbieramy Twoich danych. Położenie i zapisane miejsca zostają w telefonie. Obrazy mapy pobierane są z serwerów OpenStreetMap, a zdjęcia biletów z GetYourGuide, które może przy tym zapisać własne pliki cookie.</p>
-<h2>Mapa</h2><p>Mapa: © autorzy OpenStreetMap. Zarys wyspy bez internetu: Natural Earth.</p>
+<h2>Mapa</h2><p>Mapa i część położeń miejsc: © autorzy OpenStreetMap, licencja ODbL. Zarys wyspy bez internetu: Natural Earth.</p>
 <h2>Wydawca</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Islandia</p><p>Wersja ${v}</p>`},
 en:{
 u_new:"New version {v} is available",u_go:"Update",u_load:"Downloading...",u_later:"Later",u_check:"Check for updates",u_none:"You have the latest version.",u_err:"Could not download the update. Try again later.",u_allow:"Allow installs from this app, then come back here.",
@@ -32,7 +32,7 @@ s_open:"Open",s_season:"Out of season",s_permission:"Ask permission",s_closed:"C
 d_open:"Available at the last data check.",d_season:"Usually available: {m}. Road conditions decide.",d_permission:"This place is on private land.",d_closed:"Do not come here to bathe.",d_look:"For looking only.",
 f_free:"Free",f_donation:"Free, donations welcome",f_paid:"Paid",
 r_price:"Entry",r_temp:"Water",r_change:"Changing room",r_access:"Getting there",r_season:"Season",
-c_yes:"Yes",c_basic:"Basic",c_no:"None",a_road:"By car",a_walk:"By car, then on foot",a_4x4:"4x4, summer only",a_guided:"With a guide",
+c_yes:"Yes",c_basic:"Basic",c_no:"None",a_road:"By car",a_walk:"By car, then on foot",a_4x4:"4x4, summer only",a_4x4y:"4x4 or high-clearance car",a_boat:"By boat or on foot",a_guided:"With a guide",
 from:"Paid, from about {p} ISK",fee1:"about {p} ISK",seeprice:"Paid, price shown with ticket",
 buy:"Buy ticket",go:"Navigate",back:"Back",save:"Save",unsave:"Remove from saved",locate:"Show my location",
 nonet:"You need a connection to buy a ticket.",noloc:"Could not find your location. Check that location is turned on.",nomatch:"Nothing matches. Change the filter or the name.",
@@ -44,5 +44,5 @@ aboutHtml:v=>`<h1>About</h1><h2>Language</h2><div class="seg" id="lang"></div>
 <h2>On the road</h2><button class="lnk" data-url="https://umferdin.is/en">Road conditions: umferdin.is</button><button class="lnk" data-url="https://en.vedur.is/">Weather: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Safety: safetravel.is</button>
 <h2>Tickets and bookings</h2><p>Tickets are sold on the GetYourGuide website. If you buy through a link in this app, we may earn a commission, at no extra cost to you.</p><p>This app is independent and is not operated by GetYourGuide or by the places listed.</p>
 <h2>Privacy</h2><p>There is no account and we do not collect your data. Your location and saved places stay on your phone. Map images are loaded from OpenStreetMap servers and ticket photos from GetYourGuide, which may set its own cookies.</p>
-<h2>Map</h2><p>Map: © OpenStreetMap contributors. Offline island outline: Natural Earth.</p>
+<h2>Map</h2><p>Map and some place locations: © OpenStreetMap contributors, ODbL. Offline island outline: Natural Earth.</p>
 <h2>Publisher</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Iceland</p><p>Version ${v}</p>`}};
