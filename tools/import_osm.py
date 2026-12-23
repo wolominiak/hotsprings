@@ -2,7 +2,7 @@
 """Pobiera kandydatow (gorace zrodla, baseny, laguny) z OpenStreetMap do data/osm_candidates.json.
 Wynik NIE trafia sam do aplikacji: miejsca zatwierdza sie w tools/make_places.py.
 Dane: (c) OpenStreetMap contributors, ODbL."""
-import json, sys, time, urllib.parse, urllib.request
+import json, os, sys, time, urllib.parse, urllib.request
 Q = '''[out:json][timeout:120];area["ISO3166-1"="IS"][admin_level=2]->.a;(
 nwr["natural"="hot_spring"](area.a);
 nwr["amenity"="public_bath"](area.a);
@@ -37,6 +37,7 @@ for e in data["elements"]:
     out.append({"id": f'{e["type"]}/{e["id"]}', "lat": round(c["lat"], 6), "lon": round(c["lon"], 6),
                 **{k: t[k] for k in KEEP if k in t}})
 out.sort(key=lambda x: x["id"])
+os.makedirs("data", exist_ok=True)
 with open("data/osm_candidates.json", "w", encoding="utf-8") as f:
     f.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in out) + "\n]\n")
 print(len(out))
