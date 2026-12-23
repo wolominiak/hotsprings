@@ -1,0 +1,522 @@
+[
+{
+"id": "883",
+"lat": 66.1093,
+"lon": -23.4278,
+"iso": 14,
+"near": "Suðureyri",
+"nkm": 4.8
+},
+{
+"id": "449",
+"lat": 66.1124,
+"lon": -23.4629,
+"iso": 15,
+"near": "Suðureyri",
+"nkm": 3.2
+},
+{
+"id": "345",
+"lat": 66.0542,
+"lon": -22.7588,
+"iso": 17,
+"near": "Sundhöll Ísafjarðar",
+"nkm": 16.3
+},
+{
+"id": "346",
+"lat": 65.9957,
+"lon": -22.8193,
+"iso": 17,
+"near": "Keldulaug",
+"nkm": 15.9
+},
+{
+"id": "347",
+"lat": 65.8996,
+"lon": -23.0037,
+"iso": 20,
+"near": "Heydalur",
+"nkm": 16.0
+},
+{
+"id": "450",
+"lat": 65.9688,
+"lon": -22.6706,
+"iso": 24,
+"near": "Keldulaug",
+"nkm": 9.6
+},
+{
+"id": "512",
+"lat": 65.9554,
+"lon": -22.6695,
+"iso": 25,
+"near": "Keldulaug",
+"nkm": 8.2
+},
+{
+"id": "1032",
+"lat": 65.9728,
+"lon": -22.5994,
+"iso": 27,
+"near": "Keldulaug",
+"nkm": 9.2
+},
+{
+"id": "348",
+"lat": 65.956,
+"lon": -22.5311,
+"iso": 30,
+"near": "Reykjaneslaug",
+"nkm": 5.6
+},
+{
+"id": "349",
+"lat": 65.9177,
+"lon": -22.5914,
+"iso": 30,
+"near": "Keldulaug",
+"nkm": 3.1
+},
+{
+"id": "516",
+"lat": 66.0202,
+"lon": -22.3845,
+"iso": 34,
+"near": "Reykjaneslaug",
+"nkm": 10.4
+},
+{
+"id": "350",
+"lat": 65.8385,
+"lon": -22.6417,
+"iso": 35,
+"near": "Hörgshlíðarlaug",
+"nkm": 1.0
+},
+{
+"id": "352",
+"lat": 65.8241,
+"lon": -22.6608,
+"iso": 35,
+"near": "Hörgshlíðarlaug",
+"nkm": 1.6
+},
+{
+"id": "354",
+"lat": 65.8045,
+"lon": -22.7193,
+"iso": 35,
+"near": "Galtahryggjarlaug",
+"nkm": 4.4
+},
+{
+"id": "452",
+"lat": 65.8482,
+"lon": -22.6061,
+"iso": 35,
+"near": "Hörgshlíðarlaug",
+"nkm": 2.2
+},
+{
+"id": "453",
+"lat": 65.8287,
+"lon": -22.6581,
+"iso": 35,
+"near": "Hörgshlíðarlaug",
+"nkm": 1.4
+},
+{
+"id": "1030",
+"lat": 65.8608,
+"lon": -22.5749,
+"iso": 35,
+"near": "Keldulaug",
+"nkm": 3.3
+},
+{
+"id": "355",
+"lat": 65.7936,
+"lon": -22.7338,
+"iso": 36,
+"near": "Galtahryggjarlaug",
+"nkm": 5.7
+},
+{
+"id": "353",
+"lat": 65.7907,
+"lon": -22.7022,
+"iso": 37,
+"near": "Galtahryggjarlaug",
+"nkm": 5.6
+},
+{
+"id": "356",
+"lat": 65.931,
+"lon": -22.3542,
+"iso": 39,
+"near": "Nauteyrarlaug",
+"nkm": 1.6
+},
+{
+"id": "357",
+"lat": 65.9012,
+"lon": -22.3573,
+"iso": 40,
+"near": "Nauteyrarlaug",
+"nkm": 1.9
+},
+{
+"id": "456",
+"lat": 65.8191,
+"lon": -22.505,
+"iso": 40,
+"near": "Gjörvidalslaug",
+"nkm": 2.9
+},
+{
+"id": "514",
+"lat": 65.7982,
+"lon": -22.5581,
+"iso": 40,
+"near": "Gjörvidalslaug",
+"nkm": 1.5
+},
+{
+"id": "360",
+"lat": 65.835,
+"lon": -22.4403,
+"iso": 41,
+"near": "Gjörvidalslaug",
+"nkm": 6.0
+},
+{
+"id": "363",
+"lat": 65.7905,
+"lon": -22.5733,
+"iso": 41,
+"near": "Gjörvidalslaug",
+"nkm": 2.2
+},
+{
+"id": "448",
+"lat": 65.7254,
+"lon": -23.4192,
+"iso": 41,
+"near": "Bíldudalur (Bylta)",
+"nkm": 9.6
+},
+{
+"id": "361",
+"lat": 65.8226,
+"lon": -22.4525,
+"iso": 42,
+"near": "Gjörvidalslaug",
+"nkm": 4.6
+},
+{
+"id": "362",
+"lat": 65.8031,
+"lon": -22.5038,
+"iso": 42,
+"near": "Gjörvidalslaug",
+"nkm": 1.4
+},
+{
+"id": "358",
+"lat": 65.8984,
+"lon": -22.2974,
+"iso": 43,
+"near": "Nauteyrarlaug",
+"nkm": 2.9
+},
+{
+"id": "359",
+"lat": 65.8569,
+"lon": -22.3519,
+"iso": 43,
+"near": "Nauteyrarlaug",
+"nkm": 6.7
+},
+{
+"id": "577",
+"lat": 65.889,
+"lon": -22.2697,
+"iso": 44,
+"near": "Nauteyrarlaug",
+"nkm": 4.5
+},
+{
+"id": "515",
+"lat": 65.8744,
+"lon": -22.2343,
+"iso": 46,
+"near": "Nauteyrarlaug",
+"nkm": 6.8
+},
+{
+"id": "578",
+"lat": 66.2446,
+"lon": -22.0881,
+"iso": 51,
+"near": "Reykjarfjörður (Hornstrandir)",
+"nkm": 1.1
+},
+{
+"id": "882",
+"lat": 65.6327,
+"lon": -23.4656,
+"iso": 51,
+"near": "Reykjafjarðarlaug",
+"nkm": 1.1
+},
+{
+"id": "338",
+"lat": 65.5902,
+"lon": -23.1172,
+"iso": 54,
+"near": "Hellulaug",
+"nkm": 2.4
+},
+{
+"id": "343",
+"lat": 65.6075,
+"lon": -23.462,
+"iso": 54,
+"near": "Reykjafjarðarlaug",
+"nkm": 1.8
+},
+{
+"id": "344",
+"lat": 65.6181,
+"lon": -23.627,
+"iso": 56,
+"near": "Reykjafjarðarlaug",
+"nkm": 7.3
+},
+{
+"id": "446",
+"lat": 65.6373,
+"lon": -22.535,
+"iso": 56,
+"near": "Djúpidalur",
+"nkm": 13.0
+},
+{
+"id": "458",
+"lat": 66.188,
+"lon": -21.8772,
+"iso": 58,
+"near": "Reykjarfjörður (Hornstrandir)",
+"nkm": 11.9
+},
+{
+"id": "459",
+"lat": 66.1792,
+"lon": -21.8834,
+"iso": 58,
+"near": "Reykjarfjörður (Hornstrandir)",
+"nkm": 12.4
+},
+{
+"id": "875",
+"lat": 65.6681,
+"lon": -23.9478,
+"iso": 58,
+"near": "Brúarpotturinn",
+"nkm": 2.1
+},
+{
+"id": "876",
+"lat": 65.6633,
+"lon": -23.9354,
+"iso": 58,
+"near": "Brúarpotturinn",
+"nkm": 1.4
+},
+{
+"id": "342",
+"lat": 65.5503,
+"lon": -23.4289,
+"iso": 60,
+"near": "Krosslaug (Birkimelur)",
+"nkm": 3.6
+},
+{
+"id": "982",
+"lat": 65.5249,
+"lon": -23.325,
+"iso": 62,
+"near": "Krosslaug (Birkimelur)",
+"nkm": 3.8
+},
+{
+"id": "340",
+"lat": 65.5097,
+"lon": -23.3829,
+"iso": 64,
+"near": "Krosslaug (Birkimelur)",
+"nkm": 1.5
+},
+{
+"id": "576",
+"lat": 65.4533,
+"lon": -23.0305,
+"iso": 69,
+"near": "Hellulaug",
+"nkm": 15.0
+},
+{
+"id": "445",
+"lat": 65.5088,
+"lon": -22.3407,
+"iso": 73,
+"near": "Djúpidalur",
+"nkm": 8.8
+},
+{
+"id": "574",
+"lat": 65.5111,
+"lon": -22.313,
+"iso": 73,
+"near": "Djúpidalur",
+"nkm": 8.3
+},
+{
+"id": "575",
+"lat": 65.4488,
+"lon": -22.646,
+"iso": 73,
+"near": "Reykhólar (Grettislaug)",
+"nkm": 20.6
+},
+{
+"id": "518",
+"lat": 65.8315,
+"lon": -21.5819,
+"iso": 75,
+"near": "Gvendarlaug hin forna",
+"nkm": 6.2
+},
+{
+"id": "921",
+"lat": 65.4041,
+"lon": -22.9735,
+"iso": 75,
+"near": "Hellulaug",
+"nkm": 21.1
+},
+{
+"id": "369",
+"lat": 65.7976,
+"lon": -21.6107,
+"iso": 76,
+"near": "Gvendarlaug hin forna",
+"nkm": 4.5
+},
+{
+"id": "460",
+"lat": 65.8265,
+"lon": -21.5763,
+"iso": 76,
+"near": "Gvendarlaug hin forna",
+"nkm": 5.6
+},
+{
+"id": "519",
+"lat": 65.8235,
+"lon": -21.5808,
+"iso": 76,
+"near": "Gvendarlaug hin forna",
+"nkm": 5.4
+},
+{
+"id": "520",
+"lat": 65.819,
+"lon": -21.5826,
+"iso": 76,
+"near": "Gvendarlaug hin forna",
+"nkm": 5.0
+},
+{
+"id": "461",
+"lat": 65.7935,
+"lon": -21.5489,
+"iso": 78,
+"near": "Gvendarlaug hin forna",
+"nkm": 1.9
+},
+{
+"id": "462",
+"lat": 65.779,
+"lon": -21.5453,
+"iso": 79,
+"near": "Gvendarlaug (Laugarhóll)",
+"nkm": 1.2
+},
+{
+"id": "573",
+"lat": 65.4522,
+"lon": -22.2445,
+"iso": 80,
+"near": "Reykhólar (Grettislaug)",
+"nkm": 2.1
+},
+{
+"id": "887",
+"lat": 65.9488,
+"lon": -21.388,
+"iso": 80,
+"near": "Hákarlavogur",
+"nkm": 6.4
+},
+{
+"id": "364",
+"lat": 65.8686,
+"lon": -21.3622,
+"iso": 83,
+"near": "Gvendarlaug hin forna",
+"nkm": 12.1
+},
+{
+"id": "366",
+"lat": 65.7728,
+"lon": -21.4614,
+"iso": 83,
+"near": "Gvendarlaug (Laugarhóll)",
+"nkm": 2.8
+},
+{
+"id": "365",
+"lat": 65.7664,
+"lon": -21.4066,
+"iso": 86,
+"near": "Gvendarlaug (Laugarhóll)",
+"nkm": 5.4
+},
+{
+"id": "371",
+"lat": 65.5585,
+"lon": -21.5235,
+"iso": 93,
+"near": "Drangsnes Hot Pots",
+"nkm": 14.8
+},
+{
+"id": "463",
+"lat": 65.5589,
+"lon": -21.5404,
+"iso": 93,
+"near": "Drangsnes Hot Pots",
+"nkm": 15.0
+},
+{
+"id": "370",
+"lat": 65.5624,
+"lon": -21.4974,
+"iso": 94,
+"near": "Drangsnes Hot Pots",
+"nkm": 14.2
+}
+]
