@@ -1,43 +1,42 @@
 #!/usr/bin/env python3
 """Pobiera kandydatow (gorace zrodla, baseny, laguny) z OpenStreetMap do data/osm_candidates.json.
+Zrodlo: dzienny wycinek Islandii z Geofabrik, wymaga programu osmium.
 Wynik NIE trafia sam do aplikacji: miejsca zatwierdza sie w tools/make_places.py.
 Dane: (c) OpenStreetMap contributors, ODbL."""
-import json, os, sys, time, urllib.parse, urllib.request
-Q = '''[out:json][timeout:120];area["ISO3166-1"="IS"][admin_level=2]->.a;(
-nwr["natural"="hot_spring"](area.a);
-nwr["amenity"="public_bath"](area.a);
-nwr["bathing"="yes"](area.a);
-nwr["leisure"~"^(water_park|swimming_area|hot_tub)$"](area.a);
-nwr["leisure"~"^(swimming_pool|sports_centre)$"]["name"](area.a);
-nwr["sport"="swimming"]["name"](area.a);
-nwr["name"~"(laug|laugin|pottur|potturinn|hot pot|hot tub|hot spring|lagoon)$",i][!"highway"][!"waterway"][!"boundary"](area.a);
-);out center tags;'''
-HOSTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
-         "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
-data = None
-for attempt in range(4):
-    for h in HOSTS:
-        try:
-            r = urllib.request.Request(h, urllib.parse.urlencode({"data": Q}).encode(),
-                {"User-Agent": "IcelandHotSpringsApp/0.1 (github.com/wolominiak/hotsprings)"})
-            data = json.load(urllib.request.urlopen(r, timeout=180))
-            if data.get("elements"): print("ok", h); break
-        except Exception as e:
-            print(h, e)
-    if data and data.get("elements"): break
-    time.sleep(30)
-if not data or not data.get("elements"): sys.exit("brak danych")
+import json, os, re, subprocess, tempfile, urllib.request
+URL = "https://download.geofabrik.de/europe/iceland-latest.osm.pbf"
 KEEP = ("name", "name:en", "alt_name", "natural", "amenity", "leisure", "tourism", "place", "bathing", "access", "fee", "website",
         "contact:website", "opening_hours", "temperature", "sport", "description", "note", "historic")
-out = []
-for e in data["elements"]:
-    c = e if "lat" in e else e.get("center", {})
-    t = e.get("tags", {})
-    if "lat" not in c: continue
-    out.append({"id": f'{e["type"]}/{e["id"]}', "lat": round(c["lat"], 6), "lon": round(c["lon"], 6),
-                **{k: t[k] for k in KEEP if k in t}})
-out.sort(key=lambda x: x["id"])
+NAMED = re.compile(r"(laug|laugin|laugar|pottur|potturinn|pottar|hot ?pots?|hot tubs?|hot springs?|lagoon|böð|baths)$", re.I)
+def wanted(t):
+    n = t.get("name", "")
+    if t.get("natural") == "hot_spring" or t.get("amenity") == "public_bath" or t.get("bathing") == "yes": return True
+    if t.get("leisure") in ("water_park", "swimming_area", "hot_tub"): return True
+    if n and (t.get("leisure") in ("swimming_pool", "sports_centre") or "swimming" in t.get("sport", "")): return True
+    return bool(NAMED.search(n)) and not any(k in t for k in ("highway", "waterway", "boundary", "public_transport"))
+def points(c):
+    if isinstance(c[0], (int, float)): yield c
+    else:
+        for x in c: yield from points(x)
+with tempfile.TemporaryDirectory() as d:
+    pbf, small, seq = (os.path.join(d, x) for x in ("is.pbf", "small.pbf", "o.geojsonseq"))
+    req = urllib.request.Request(URL, headers={"User-Agent": "IcelandHotSpringsApp/0.1 (github.com/wolominiak/hotsprings)"})
+    with urllib.request.urlopen(req, timeout=300) as r, open(pbf, "wb") as f:
+        while b := r.read(1 << 20): f.write(b)
+    subprocess.run(["osmium", "tags-filter", pbf, "nwr/natural=hot_spring", "nwr/amenity=public_bath", "nwr/bathing", "nwr/leisure",
+                    "nwr/sport=swimming", "nwr/name", "-o", small], check=True)
+    subprocess.run(["osmium", "export", small, "-f", "geojsonseq", "-x", "print_record_separator=false", "-u", "type_id", "-o", seq], check=True)
+    out = {}
+    for line in open(seq, encoding="utf-8"):
+        o = json.loads(line); t = o["properties"]
+        if not wanted(t): continue
+        ps = list(points(o["geometry"]["coordinates"])); xs = [p[0] for p in ps]; ys = [p[1] for p in ps]
+        k = o["id"]
+        if k[0] == "a": k = ("w" if int(k[1:]) % 2 == 0 else "r") + str(int(k[1:]) // 2)
+        out[k] = {"id": k, "lat": round((min(ys) + max(ys)) / 2, 6), "lon": round((min(xs) + max(xs)) / 2, 6), **{q: t[q] for q in KEEP if q in t}}
+rows = [out[k] for k in sorted(out)]
+assert len(rows) > 50, len(rows)
 os.makedirs("data", exist_ok=True)
 with open("data/osm_candidates.json", "w", encoding="utf-8") as f:
-    f.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in out) + "\n]\n")
-print(len(out))
+    f.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in rows) + "\n]\n")
+print(len(rows))
