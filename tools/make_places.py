@@ -236,7 +236,7 @@ p("vik","Vík í Mýrdal","pool","south",63.4190,-19.0110,0,"paid","open",None,"
   "Mały basen z gorącą wanną, dobry na rozgrzewkę po czarnej plaży Reynisfjara.",
   "A small pool with a hot tub, good for warming up after the black beach at Reynisfjara.",S,SE,q="Sundlaug Vík í Mýrdal, Iceland")
 # --- miejsca z OpenStreetMap ---
-from places_extra import FIX, WILD, POOLS, POOLS_APPROX, TEMP
+from places_extra import FIX, WILD, POOLS, POOLS_APPROX, TEMP, HOT
 for i, name, reg, lat, lon, ok, fee, status, season, temp, ch, acc, price, pl, en, *n in WILD:
     p(i, name, "wild", reg, lat, lon, ok, fee, status, season, temp, ch, acc, price, None, pl, en, *n, q=f"{lat},{lon}" if ok else f"{name}, Iceland")
 for i, name, reg, lat, lon, pl, en, *season in POOLS:
@@ -246,6 +246,8 @@ for i, name, reg, lat, lon, pl, en in POOLS_APPROX:
 assert TEMP.keys() <= {x["id"] for x in P}
 for x in P:
     x["temp"] = TEMP.get(x["id"], x["temp"])
+    if x["id"] in HOT:
+        for l, t in zip(("pl", "en"), HOT[x["id"]]): x["note"][l] = (x["note"][l] + " " + t).strip()
     if x["id"] in FIX: x["lat"], x["lon"] = FIX[x["id"]]; x["exact"] = 1
 assert FIX.keys() <= {x["id"] for x in P}
 # Numery ofert GYG do widzetu ze zdjeciem (zdjecie wyswietla GYG, nic nie kopiujemy)
