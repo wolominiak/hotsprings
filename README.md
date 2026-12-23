@@ -3,6 +3,7 @@
 Android (min. 8.0), po polsku i angielsku. Interfejs: `app/assets`, powłoka: `app/src`.
 
 - **Import OSM:** GitHub Actions raz w miesiącu odświeża `data/osm_candidates.json`. To tylko lista kandydatów, nic nie trafia samo do apki.
+- **Do sprawdzenia:** niepotwierdzone źródła są w `tools/unverified.py`. Po sprawdzeniu przenieś miejsce do `places_extra.py`.
 - **Miejsca:** edytuj `tools/make_places.py` i `tools/places_extra.py` (status, cena, link do biletu, opisy PL/EN).
 - **Budowanie:** `BT=... ANDROID_JAR=... ./build.sh`, wynik w `build/`. Numer wersji: `VERSION_NAME`, `VERSION_CODE` (kod musi rosnąć przy każdej aktualizacji).
 - **Aktualizacje:** `./release.sh` buduje APK i zapisuje go w `update/` razem z `latest.json`. Po wypchnięciu na `main` zainstalowane apki pokażą pasek z przyciskiem. Do sklepu buduj z `PLAY=1`, wtedy ten mechanizm znika.
