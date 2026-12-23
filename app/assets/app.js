@@ -7,15 +7,15 @@ const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>'
 I.lagoon=I.spring=I.wild;
 const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
 const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const st=p=>{if(rep[p.id])return rep[p.id].ok?"yes":"gone";if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
-const cls=s=>({open:"",permission:"warn",season:"warn",check:"warn",yes:""})[s]??"bad";
+const st=p=>{if(ver(p))return ver(p);if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
+const cls=s=>({open:"",permission:"warn",season:"warn",check:"warn",yes:"",cyes:""})[s]??"bad";
 const isOff=p=>["closed","look"].includes(p.status);
-const rep=mem.get("rep",{}),isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"")+(rep[p.id]?rep[p.id].ok?" yes":" gone":"");
+let sum=mem.get("sum",{});const rep=mem.get("rep",{}),ver=p=>rep[p.id]?rep[p.id].ok?"yes":"gone":p.status==="check"&&sum[p.id]?({yes:"cyes",no:"cgone"})[sum[p.id].verdict]||"":"",isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"")+({yes:" yes",cyes:" yes",gone:" gone",cgone:" gone"}[ver(p)]||"");
 const season=p=>t.months[p.season[0]-1]+" - "+t.months[p.season[1]-1];
 const price=p=>p.fee!=="paid"?t["f_"+p.fee]:p.price?(p.ticket||p.type==="lagoon"?t.from:"{x}, "+t.fee1).replace("{x}",t.f_paid).replace("{p}",p.price):p.ticket?t.seeprice:t.f_paid;
 const dist=p=>{if(!me)return null;const r=Math.PI/180,a=(p.lat-me[0])*r,b=(p.lon-me[1])*r,h=Math.sin(a/2)**2+Math.cos(me[0]*r)*Math.cos(p.lat*r)*Math.sin(b/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const km=p=>{const d=dist(p);return d==null?"":d<10?d.toFixed(1).replace(".",lang==="pl"?",":".")+" km":Math.round(d)+" km"};
-const F={all:()=>1,now:p=>st(p)==="open",free:p=>p.fee!=="paid"&&!isOff(p)&&!isNew(p),lagoon:p=>p.type==="lagoon",wild:p=>p.type==="wild",pool:p=>p.type==="pool",check:isNew};
+const F={all:()=>1,now:p=>st(p)==="open",free:p=>p.fee!=="paid"&&!isOff(p)&&!isNew(p),lagoon:p=>p.type==="lagoon",wild:p=>p.type==="wild"||p.type==="spring"&&/yes/.test(ver(p)),pool:p=>p.type==="pool",check:p=>isNew(p)&&!ver(p)};
 /* mapa */
 const map=window.MAP=L.map("map",{zoomControl:false,minZoom:5,maxZoom:18,maxBounds:[[61.5,-29],[68.5,-9]],maxBoundsViscosity:.8});
 map.attributionControl.setPrefix(false).setPosition("bottomleft");
@@ -26,12 +26,12 @@ map.getPane("markerPane").style.zIndex=650;
 map.fitBounds([[63.3,-24.4],[66.5,-13.6]]);
 const layer=L.layerGroup().addTo(map);let meM=null,mk={};
 const RT={a:"<30",b:"30-36",c:"37-41",d:"42-45",e:">45"};
-const short=p=>rep[p.id]&&rep[p.id].t?RT[rep[p.id].t]+"°":p.temp?p.temp.replace(/^(\d+)-(\d+)$/,"$1-$2")+"°":"";
+const short=p=>rep[p.id]&&rep[p.id].t?RT[rep[p.id].t]+"°":ver(p)==="cyes"&&sum[p.id].temp?sum[p.id].temp+"°":p.temp?p.temp.replace(/^(\d+)-(\d+)$/,"$1-$2")+"°":"";
 function pins(){layer.clearLayers();mk={};const z=map.getZoom(),vis=P.filter(F[filter]),taken=[];
   const rank=p=>(p.id===sel?-9:0)+(isOff(p)?3:0)+(isNew(p)?2.5:p.type==="pool"?2:0)+(p.ticket?-1:0);
   [...vis].sort((a,b)=>rank(a)-rank(b)).forEach(p=>{const q=map.latLngToLayerPoint([p.lat,p.lon]);
     const w=p.temp&&!isOff(p)?52:36,hit=z<13&&p.id!==sel&&taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<30);
-    if(hit&&z<7&&isNew(p)&&!rep[p.id]&&filter!=="check")return;let icon;if(hit)icon=L.divIcon({className:"dot "+col(p),iconSize:[12,12]});
+    if(hit&&z<7&&isNew(p)&&!ver(p)&&filter!=="check")return;let icon;if(hit)icon=L.divIcon({className:"dot "+col(p),iconSize:[12,12]});
     else{taken.push({x:q.x,y:q.y,w});icon=L.divIcon({className:"pin "+col(p)+(p.id===sel?" sel":""),html:`<b>${isOff(p)?ic("ban"):short(p)||ic(p.type)}</b>`,iconSize:[0,0]})}
     mk[p.id]=L.marker([p.lat,p.lon],{icon,title:p.name,alt:p.name,zIndexOffset:hit?-500:p.id===sel?9000:0}).on("click",()=>pick(p.id)).addTo(layer)})}
 map.on("zoomend",pins);map.on("click",()=>pick(null));
@@ -60,14 +60,14 @@ function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHT
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
 /* zgloszenia uzytkownika: rep[id]={ok,t,d,s} (s = wyslane), del = usuniete, czekaja na wyslanie. Klucz jest publiczny, dostep ograniczaja funkcje w bazie (db/hotsprings_reports.sql) */
 const API="https://lnekyylbzndlflgqpeyc.supabase.co/rest/v1/rpc/",KEY="sb_publishable_HQJHJ_70ZzsMJWwq5Efe1w_ii5-E54a";
-let sum=mem.get("sum",{}),del=mem.get("del",[]),busyS=false,again=false;
+let del=mem.get("del",[]),busyS=false,again=false;
 const dev=()=>{let d=mem.get("dev",null);if(!d){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;d=[...b].map(x=>x.toString(16).padStart(2,"0")).join("").replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,"$1-$2-$3-$4-$5");mem.set("dev",d)}return d};
 const rpc=async(f,b)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),15000);try{const r=await fetch(API+f,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b),signal:c.signal,referrerPolicy:"no-referrer"});if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(k)}};
 async function sync(){if(busyS){again=true;return}if(A?!A.isOnline():!navigator.onLine)return;busyS=true;
   try{for(const id of [...del]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:null});del=del.filter(x=>x!==id);mem.set("del",del)}
     for(const [id,r] of Object.entries(rep))if(!r.s&&by[id]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:r.ok,p_temp:r.t?RT[r.t]:null});if(rep[id]===r){r.s=1;mem.set("rep",rep)}}
-    sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum)}catch{}
-  busyS=false;if(open&&isNew(by[open])&&$("#rep"))repUi(by[open]);if(again){again=false;sync()}}
+    sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum);lists();sel?pick(sel):pins()}catch{}
+  busyS=false;if(open&&isNew(by[open])&&$("#rep")){const y=$("#detail .body").scrollTop;detail(open);$("#detail .body").scrollTop=y}if(again){again=false;sync()}}
 const dmy=d=>d.split("-").reverse().join(".");
 function repUi(p){const e=$("#rep"),r=rep[p.id],u=sum[p.id];
   e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}<p class="sv">${r?`${(r.s?t.rp_sent:t.rp_wait).replace("{d}",dmy(r.d))} <button id="rep-x">${t.rp_undo}</button>`:t.rp_info}</p>${u?`<p class="all"><b>${t.rp_all}</b><br>${t.rp_cnt.replace("{y}",u.yes).replace("{n}",u.no)}${u.temp?" "+t.rp_tmp.replace("{x}",u.temp):""} ${t.rp_last.replace("{d}",dmy(u.last))}</p>`:""}`;

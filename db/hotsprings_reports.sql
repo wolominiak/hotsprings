@@ -19,9 +19,22 @@ begin
   on conflict (place, device) do update set exists_ok = excluded.exists_ok, temp_band = excluded.temp_band, updated_at = now();
   return 'saved';
 end $$;
-create function public.hotsprings_summary() returns table (place text, yes bigint, no bigint, temp text, last date)
+-- telefony, ktorych zgloszenie od razu zmienia status
+create table public.hotsprings_trusted (device uuid primary key, note text, created_at timestamptz not null default now());
+alter table public.hotsprings_trusted enable row level security;
+revoke all on public.hotsprings_trusted from anon, authenticated;
+-- verdict: yes/no/null; prog liczby osob jest w "prog"
+create function public.hotsprings_summary() returns table (place text, yes bigint, no bigint, temp text, last date, verdict text)
 language sql stable security definer set search_path = '' as $$
-  select r.place, count(*) filter (where r.exists_ok), count(*) filter (where not r.exists_ok), mode() within group (order by r.temp_band), max(r.updated_at)::date
-  from public.hotsprings_reports r group by r.place $$;
+  with prog as (select 2 as n),
+  a as (select r.place, count(*) filter (where r.exists_ok) as yes, count(*) filter (where not r.exists_ok) as no,
+               mode() within group (order by r.temp_band) as temp, max(r.updated_at)::date as last
+        from public.hotsprings_reports r group by r.place),
+  z as (select distinct on (r.place) r.place, r.exists_ok, r.temp_band
+        from public.hotsprings_reports r join public.hotsprings_trusted d on d.device = r.device order by r.place, r.updated_at desc)
+  select a.place, a.yes, a.no, coalesce(z.temp_band, a.temp), a.last,
+         case when z.exists_ok then 'yes' when not z.exists_ok then 'no'
+              when a.yes >= prog.n and a.yes > a.no then 'yes' when a.no >= prog.n and a.no > a.yes then 'no' end
+  from a cross join prog left join z on z.place = a.place $$;
 revoke all on function public.hotsprings_report(text, uuid, boolean, text), public.hotsprings_summary() from public, authenticated;
 grant execute on function public.hotsprings_report(text, uuid, boolean, text), public.hotsprings_summary() to anon;
