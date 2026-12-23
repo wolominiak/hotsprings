@@ -3,7 +3,7 @@
 Zrodlo: dzienny wycinek Islandii z Geofabrik, wymaga programu osmium.
 Wynik NIE trafia sam do aplikacji: miejsca zatwierdza sie w tools/make_places.py.
 Dane: (c) OpenStreetMap contributors, ODbL."""
-import json, os, re, subprocess, tempfile, urllib.request
+import json, os, re, subprocess, tempfile, time, urllib.request
 URL = "https://download.geofabrik.de/europe/iceland-latest.osm.pbf"
 KEEP = ("name", "name:en", "alt_name", "natural", "amenity", "leisure", "tourism", "place", "bathing", "access", "fee", "website",
         "contact:website", "opening_hours", "temperature", "sport", "description", "note", "historic")
@@ -21,8 +21,15 @@ def points(c):
 with tempfile.TemporaryDirectory() as d:
     pbf, small, seq = (os.path.join(d, x) for x in ("is.pbf", "small.pbf", "o.geojsonseq"))
     req = urllib.request.Request(URL, headers={"User-Agent": "IcelandHotSpringsApp/0.1 (github.com/wolominiak/hotsprings)"})
-    with urllib.request.urlopen(req, timeout=300) as r, open(pbf, "wb") as f:
-        while b := r.read(1 << 20): f.write(b)
+    for n in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r, open(pbf, "wb") as f:
+                while b := r.read(1 << 20): f.write(b)
+            break
+        except OSError as e:
+            print(f"::warning::Pobieranie nieudane ({n + 1}/5): {e}", flush=True)
+            if n == 4: raise
+            time.sleep(45)
     subprocess.run(["osmium", "tags-filter", pbf, "nwr/natural=hot_spring", "nwr/amenity=public_bath", "nwr/bathing", "nwr/leisure",
                     "nwr/sport=swimming", "nwr/name", "-o", small], check=True)
     subprocess.run(["osmium", "export", small, "-f", "geojsonseq", "-x", "print_record_separator=false", "-u", "type_id", "-o", seq], check=True)
