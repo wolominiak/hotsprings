@@ -11,6 +11,7 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Message;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
@@ -55,6 +56,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
+        s.setSupportMultipleWindows(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(Math.min(130, Math.round(100 * getResources().getConfiguration().fontScale)));
@@ -71,12 +73,30 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (HOST.equals(r.getUrl().getHost())) return false;
-                openExternal(r.getUrl().toString());
+                if (!r.isForMainFrame() || HOST.equals(r.getUrl().getHost())) return false;
+                route(r.getUrl());
                 return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            /** Klikniecie w widzet GYG otwiera nowe okno: przechwytujemy adres i dajemy go przegladarce. */
+            @Override
+            public boolean onCreateWindow(WebView v, boolean dialog, boolean userGesture, Message msg) {
+                if (!userGesture) return false;
+                WebView tmp = new WebView(MainActivity.this);
+                tmp.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
+                        route(r.getUrl());
+                        w.post(w::destroy);
+                        return true;
+                    }
+                });
+                ((WebView.WebViewTransport) msg.obj).setWebView(tmp);
+                msg.sendToTarget();
+                return true;
+            }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
                 if (hasLocationPermission()) {
@@ -98,7 +118,7 @@ public class MainActivity extends Activity {
         try {
             String p = path.substring(1);
             String mime = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript"
-                    : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+                    : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream";
             return new WebResourceResponse(mime, mime.startsWith("text/") ? "utf-8" : null, getAssets().open(p));
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
@@ -139,6 +159,16 @@ public class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException e) {
             return "?";
         }
+    }
+
+    private static boolean isGyg(Uri u) {
+        String h = u.getHost();
+        return "https".equals(u.getScheme()) && h != null && (h.equals("getyourguide.com") || h.endsWith(".getyourguide.com"));
+    }
+
+    private void route(Uri u) {
+        if (isGyg(u)) openInBrowser(u.toString());
+        else if ("https".equals(u.getScheme())) openExternal(u.toString());
     }
 
     private void openExternal(String url) {
@@ -182,8 +212,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void openTicket(String url) {
-            Uri u = Uri.parse(url);
-            if ("https".equals(u.getScheme()) && "www.getyourguide.com".equals(u.getHost())) runOnUiThread(() -> openInBrowser(url));
+            if (isGyg(Uri.parse(url))) runOnUiThread(() -> openInBrowser(url));
         }
 
         @JavascriptInterface

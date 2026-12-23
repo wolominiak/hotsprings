@@ -3,7 +3,7 @@
 Pola: id, nazwa, typ(lagoon/wild/pool), region, lat, lon, ok(polozenie sprawdzone),
 oplata(free/donation/paid), status(open/permission/closed/look), sezon(miesiace od-do albo None),
 temp, przebieralnia(yes/basic/no), dojazd(road/walk/4x4/guided), cena, bilet GYG, opis PL, opis EN, uwaga PL, uwaga EN"""
-import json, pathlib
+import json, pathlib, re
 G = "https://www.getyourguide.com/"
 P = []
 def p(id, name, typ, reg, lat, lon, ok, fee, status, season, temp, ch, acc, price, gyg, pl, en, npl="", nen="", q=None):
@@ -234,8 +234,17 @@ p("egilsstadir","Egilsstaðir","pool","east",65.2600,-14.4040,0,"paid","open",No
 p("vik","Vík í Mýrdal","pool","south",63.4190,-19.0110,0,"paid","open",None,"","yes","road","",None,
   "Mały basen z gorącą wanną, dobry na rozgrzewkę po czarnej plaży Reynisfjara.",
   "A small pool with a hot tub, good for warming up after the black beach at Reynisfjara.",S,SE,q="Sundlaug Vík í Mýrdal, Iceland")
+# Numery ofert GYG do widzetu ze zdjeciem (zdjecie wyswietla GYG, nic nie kopiujemy)
+TOUR = {"hvammsvik": 535004, "reykjabod": 1320212}
+PHOTOS = pathlib.Path(__file__).parent.parent / "app/assets/photos"
+for x in P:
+    m = re.search(r"-t(\d+)/$", x["ticket"] or "")
+    x["tour"] = int(m[1]) if m else TOUR.get(x["id"])
+    x["photo"] = (PHOTOS / f"{x['id']}.jpg").exists()
+unknown = {f.stem for f in PHOTOS.glob("*.jpg")} - {x["id"] for x in P}
+assert not unknown, f"zdjecia bez miejsca: {unknown}"
 assert len({x["id"] for x in P}) == len(P)
 for x in P: assert 63.3 < x["lat"] < 66.6 and -24.6 < x["lon"] < -13.4 and x["desc"]["pl"] and x["desc"]["en"]
 out = pathlib.Path(__file__).parent.parent / "app/assets/places.js"
 out.write_text('window.DATA=' + json.dumps(dict(checked="2026-12-23", places=P), ensure_ascii=False, separators=(",", ":")) + ";", "utf-8")
-print(len(P), "miejsc;", sum(1 for x in P if x["ticket"]), "z biletem")
+print(len(P), "miejsc;", sum(1 for x in P if x["ticket"]), "z biletem;", sum(1 for x in P if x["tour"]), "ze zdjeciem GYG;", sum(x["photo"] for x in P), "z wlasnym")

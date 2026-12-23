@@ -45,18 +45,22 @@ function lists(){const q=norm($("#q").value.trim()),a=order(P.filter(p=>F[filter
 function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHTML="";return}
   const p=by[id],s=st(p),tk=p.ticket&&!isOff(p),n=p.note[lang],sd=t["d_"+s].replace("{m}",p.season?season(p):"");
   const r=[[t.r_price,isOff(p)?"":price(p)],[t.r_temp,p.temp?p.temp+" °C":""],[t.r_change,isOff(p)?"":t["c_"+p.changing]],[t.r_access,isOff(p)?"":t["a_"+p.access]],[t.r_season,p.season?season(p):""]].filter(x=>x[1]);
-  d.innerHTML=`<div class="body"><header class="hero ${col(p)}"><svg class="steam" viewBox="0 0 24 24"><path d="M6 2c-4 5 4 8 0 14M12 1c-4 5 4 9 0 16M18 2c-4 5 4 8 0 14"/></svg>
+  d.innerHTML=`<div class="body"><header class="hero ${col(p)}${p.photo?" pic":""}">${p.photo?`<img src="photos/${p.id}.jpg" alt="">`:""}<svg class="steam" viewBox="0 0 24 24"><path d="M6 2c-4 5 4 8 0 14M12 1c-4 5 4 9 0 16M18 2c-4 5 4 8 0 14"/></svg>
   <div class="bar"><button id="back" aria-label="${t.back}">${ic("back")}</button><button id="fav" class="${saved.has(id)?"on":""}" aria-label="${saved.has(id)?t.unsave:t.save}">${ic("saved")}</button></div>
   ${p.temp&&!isOff(p)?`<div class="big">${p.temp}<i>°C</i></div>`:""}<h1>${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></header>
   <div class="status ${cls(s)}">${t["s_"+s]}<small>${sd}</small></div>
   <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}
-  <dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>
+  <dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
   <p class="src">${p.exact?"":t.approx+" "}${t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))}</p></div>
   ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
   d.hidden=false;$("#back").onclick=()=>detail(null);
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
   if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.nav));
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
+/* Zdjecie oferty z oficjalnego widzetu GYG. Znika, gdy miejsce ma wlasne zdjecie w photos/ */
+function gyg(p){if(!p.tour||p.photo||isOff(p)||(A?!A.isOnline():!navigator.onLine))return "";
+  const u="https://widget.getyourguide.com/default/activities.frame?widget=activities&partner_id=JIO7LWL&number_of_items=1&cmp=hotsprings_app&tour_ids="+p.tour+"&locale_code="+(lang==="pl"?"pl-PL":"en-US");
+  return `<iframe class="gyg" title="GetYourGuide" src="${u}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>`}
 const url=u=>A?A.openUrl(u):window.open(u);
 let tm;function toast(m){const e=$("#toast");e.textContent=m;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,3500)}
 /* polozenie */

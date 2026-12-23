@@ -2,7 +2,7 @@
 # Buduje build/IcelandHotSprings-<wersja>.apk. Wymaga JDK 17+, python3 oraz Android build-tools i platformy.
 # BT = katalog build-tools, ANDROID_JAR = android.jar platformy 35
 set -euo pipefail; cd "$(dirname "$0")"
-VERSION_NAME=${VERSION_NAME:-0.1.0}; VERSION_CODE=${VERSION_CODE:-1}
+VERSION_NAME=${VERSION_NAME:-0.1.1}; VERSION_CODE=${VERSION_CODE:-2}
 BT=${BT:-$ANDROID_HOME/build-tools/35.0.0}; ANDROID_JAR=${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}
 KEYSTORE=${KEYSTORE:-keys/test.keystore}; KEYSTORE_PASS=${KEYSTORE_PASS:-android}; KEY_ALIAS=${KEY_ALIAS:-test}
 python3 tools/make_places.py

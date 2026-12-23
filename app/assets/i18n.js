@@ -18,7 +18,7 @@ aboutHtml:v=>`<h1>O aplikacji</h1><h2>Język</h2><div class="seg" id="lang"></di
 <h2>Zanim wejdziesz do wody</h2><ul><li>Najpierw sprawdź temperaturę ręką. Źródła potrafią się nagle zmienić, a niektóre wrzą.</li><li>Umyj się bez kostiumu wszędzie tam, gdzie jest prysznic. To w Islandii zasada, nie sugestia.</li><li>Nie używaj mydła w naturalnych źródłach i zabierz śmieci.</li><li>Gdy widzisz zakaz albo zamkniętą bramę, zawróć.</li><li>Numer alarmowy: 112.</li></ul>
 <h2>Warunki w drodze</h2><button class="lnk" data-url="https://umferdin.is/">Stan dróg: umferdin.is</button><button class="lnk" data-url="https://www.vedur.is/">Pogoda: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Bezpieczeństwo: safetravel.is</button>
 <h2>Bilety i rezerwacje</h2><p>Bilety kupujesz na stronie GetYourGuide. Jeśli kupisz przez link z aplikacji, możemy otrzymać prowizję. Nie płacisz przez to więcej.</p><p>Aplikacja jest niezależna i nie jest prowadzona przez GetYourGuide ani przez opisywane miejsca.</p>
-<h2>Prywatność</h2><p>Nie zakładasz konta i nie zbieramy Twoich danych. Położenie i zapisane miejsca zostają w telefonie. Obrazy mapy pobierane są z serwerów OpenStreetMap.</p>
+<h2>Prywatność</h2><p>Nie zakładasz konta i nie zbieramy Twoich danych. Położenie i zapisane miejsca zostają w telefonie. Obrazy mapy pobierane są z serwerów OpenStreetMap, a zdjęcia biletów z GetYourGuide, które może przy tym zapisać własne pliki cookie.</p>
 <h2>Mapa</h2><p>Mapa: © autorzy OpenStreetMap. Zarys wyspy bez internetu: Natural Earth.</p>
 <h2>Wydawca</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Islandia</p><p>Wersja ${v}</p>`},
 en:{
@@ -41,6 +41,6 @@ aboutHtml:v=>`<h1>About</h1><h2>Language</h2><div class="seg" id="lang"></div>
 <h2>Before you get in</h2><ul><li>Test the temperature with your hand first. Springs can change suddenly, and some are boiling.</li><li>Shower without swimwear wherever there is a shower. In Iceland this is a rule, not a suggestion.</li><li>No soap in natural springs, and take your rubbish with you.</li><li>If you see a no entry sign or a closed gate, turn back.</li><li>Emergency number: 112.</li></ul>
 <h2>On the road</h2><button class="lnk" data-url="https://umferdin.is/en">Road conditions: umferdin.is</button><button class="lnk" data-url="https://en.vedur.is/">Weather: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Safety: safetravel.is</button>
 <h2>Tickets and bookings</h2><p>Tickets are sold on the GetYourGuide website. If you buy through a link in this app, we may earn a commission, at no extra cost to you.</p><p>This app is independent and is not operated by GetYourGuide or by the places listed.</p>
-<h2>Privacy</h2><p>There is no account and we do not collect your data. Your location and saved places stay on your phone. Map images are loaded from OpenStreetMap servers.</p>
+<h2>Privacy</h2><p>There is no account and we do not collect your data. Your location and saved places stay on your phone. Map images are loaded from OpenStreetMap servers and ticket photos from GetYourGuide, which may set its own cookies.</p>
 <h2>Map</h2><p>Map: © OpenStreetMap contributors. Offline island outline: Natural Earth.</p>
 <h2>Publisher</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Iceland</p><p>Version ${v}</p>`}};
