@@ -58,10 +58,20 @@ function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHT
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
   if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
-/* zgloszenie uzytkownika: rep[id]={ok,t,d}, na razie tylko w telefonie */
-function repUi(p){const e=$("#rep"),r=rep[p.id];
-  e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}${r?`<p class="sv">${t.rp_saved.replace("{d}",r.d.split("-").reverse().join("."))} <button id="rep-x">${t.rp_undo}</button></p>`:""}`;
-  const put=x=>{if(x)rep[p.id]={...x,d:new Date().toLocaleDateString("sv")};else delete rep[p.id];mem.set("rep",rep);const y=$("#detail .body").scrollTop;detail(p.id);$("#detail .body").scrollTop=y;lists();sel?pick(sel):pins()};
+/* zgloszenia uzytkownika: rep[id]={ok,t,d,s} (s = wyslane), del = usuniete, czekaja na wyslanie. Klucz jest publiczny, dostep ograniczaja funkcje w bazie (db/hotsprings_reports.sql) */
+const API="https://lnekyylbzndlflgqpeyc.supabase.co/rest/v1/rpc/",KEY="sb_publishable_HQJHJ_70ZzsMJWwq5Efe1w_ii5-E54a";
+let sum=mem.get("sum",{}),del=mem.get("del",[]),busyS=false,again=false;
+const dev=()=>{let d=mem.get("dev",null);if(!d){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;d=[...b].map(x=>x.toString(16).padStart(2,"0")).join("").replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,"$1-$2-$3-$4-$5");mem.set("dev",d)}return d};
+const rpc=async(f,b)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),15000);try{const r=await fetch(API+f,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b),signal:c.signal,referrerPolicy:"no-referrer"});if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(k)}};
+async function sync(){if(busyS){again=true;return}if(A?!A.isOnline():!navigator.onLine)return;busyS=true;
+  try{for(const id of [...del]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:null});del=del.filter(x=>x!==id);mem.set("del",del)}
+    for(const [id,r] of Object.entries(rep))if(!r.s&&by[id]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:r.ok,p_temp:r.t?RT[r.t]:null});if(rep[id]===r){r.s=1;mem.set("rep",rep)}}
+    sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum)}catch{}
+  busyS=false;if(open&&isNew(by[open])&&$("#rep"))repUi(by[open]);if(again){again=false;sync()}}
+const dmy=d=>d.split("-").reverse().join(".");
+function repUi(p){const e=$("#rep"),r=rep[p.id],u=sum[p.id];
+  e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}<p class="sv">${r?`${(r.s?t.rp_sent:t.rp_wait).replace("{d}",dmy(r.d))} <button id="rep-x">${t.rp_undo}</button>`:t.rp_info}</p>${u?`<p class="all"><b>${t.rp_all}</b><br>${t.rp_cnt.replace("{y}",u.yes).replace("{n}",u.no)}${u.temp?" "+t.rp_tmp.replace("{x}",u.temp):""} ${t.rp_last.replace("{d}",dmy(u.last))}</p>`:""}`;
+  const put=x=>{if(x)rep[p.id]={...x,d:new Date().toLocaleDateString("sv")};else delete rep[p.id];del=del.filter(i=>i!==p.id);if(!x)del.push(p.id);mem.set("del",del);mem.set("rep",rep);const y=$("#detail .body").scrollTop;detail(p.id);$("#detail .body").scrollTop=y;lists();sel?pick(sel):pins();sync()};
   e.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>put(b.dataset.r==="1"?{ok:true,t:r&&r.t||""}:{ok:false,t:""}));
   e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>put({ok:true,t:r.t===b.dataset.k?"":b.dataset.k}));
   if(r)$("#rep-x").onclick=()=>put(null)}
@@ -92,5 +102,5 @@ function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.classList.toggle("
 $("#upd-go").onclick=()=>{busy="load";pct=0;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
 window.onUpdate=(ev,v)=>{if(ev==="new"){if(!busy)up=v}else if(ev==="load"||ev==="inst"){busy=ev;pct=ev==="inst"?100:+v}else{busy="";if(ev!=="idle")toast(t["u_"+ev])}upd()};
 window.onBack=()=>{if(open){detail(null);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
-render();pins();if(A&&A.hasLocation())locate(true);
+render();pins();if(A&&A.hasLocation())locate(true);sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>document.hidden||sync());
 })();
