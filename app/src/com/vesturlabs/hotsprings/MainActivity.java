@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private Updater updater;
+    private OfflineMap offline;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -63,6 +64,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(Math.min(130, Math.round(100 * getResources().getConfiguration().fontScale)));
         // Serwer kafelkow OSM wymaga, aby aplikacja sie przedstawiala.
         s.setUserAgentString(s.getUserAgentString() + " IcelandHotSprings/" + versionName() + " (" + getPackageName() + ")");
+        offline = new OfflineMap(this, web);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
@@ -74,7 +76,9 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                return HOST.equals(u.getHost()) ? asset(u.getPath()) : null;
+                if (!HOST.equals(u.getHost())) return null;
+                if ("/offline/map".equals(u.getPath())) return offline.read(u.getQueryParameter("o"), u.getQueryParameter("l"));
+                return asset(u.getPath());
             }
 
             @Override
@@ -163,6 +167,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (updater != null) updater.close();
+        offline.close();
         web.destroy();
         super.onDestroy();
     }
@@ -259,6 +264,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate() {
             if (updater != null) runOnUiThread(() -> updater.install());
+        }
+
+        @JavascriptInterface
+        public String mapHave() {
+            return offline.have();
+        }
+
+        @JavascriptInterface
+        public int mapProgress() {
+            return offline.progress();
+        }
+
+        @JavascriptInterface
+        public void mapCheck() {
+            offline.check();
+        }
+
+        @JavascriptInterface
+        public void mapDownload() {
+            offline.download();
+        }
+
+        @JavascriptInterface
+        public void mapStop() {
+            offline.stop();
+        }
+
+        @JavascriptInterface
+        public void mapDelete() {
+            offline.delete();
         }
 
         @JavascriptInterface

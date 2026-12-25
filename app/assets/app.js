@@ -29,7 +29,15 @@ const map=window.MAP=L.map("map",{zoomControl:false,minZoom:5,maxZoom:18,maxBoun
 map.attributionControl.setPrefix(false).setPosition("bottomleft");
 L.geoJSON(ICELAND,{interactive:false,style:{color:"#8fa79f",weight:1,fillColor:"#eef1ea",fillOpacity:1}}).addTo(map);
 map.createPane("tiles2").style.zIndex=410;map.getPane("tiles2").style.pointerEvents="none";
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap",pane:"tiles2"}).addTo(map);
+const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap",pane:"tiles2"}).addTo(map);
+/* mapa offline: wchodzi, gdy nie ma internetu albo kafelki przestaja sie wczytywac */
+let mapHas=A&&A.mapHave?A.mapHave():"",offL=null,bad=0,tip=false,ready=false;const net=()=>A?A.isOnline():navigator.onLine;
+function mapMode(){if(!ready)return;const off=!net()||bad>=4;if(off&&!mapHas&&!tip&&A&&A.mapHave&&!net()){tip=true;toast(t.m_tip)}
+  if(off&&mapHas){if(offL){if(!map.hasLayer(offL))offL.addTo(map);osm.remove();return}offL=L.layerGroup();offlineLayer().then(l=>{offL=l;mapMode()}).catch(()=>{offL=null;bad=0})}
+  else{if(offL&&map.hasLayer(offL))offL.remove();if(!map.hasLayer(osm))osm.addTo(map)}}
+osm.on("tileerror",()=>{if(++bad===4)mapMode()}).on("tileload",()=>{bad=0});
+map.on("moveend",()=>mapMode());setInterval(()=>document.hidden||mapMode(),10000);
+window.addEventListener("online",()=>{bad=0;mapMode()});window.addEventListener("offline",()=>mapMode());document.addEventListener("visibilitychange",()=>{if(!document.hidden){bad=0;mapMode()}});
 map.getPane("markerPane").style.zIndex=650;
 map.fitBounds([[63.3,-24.4],[66.5,-13.6]]);
 const layer=L.layerGroup().addTo(map);let meM=null,mk={};
@@ -142,12 +150,21 @@ let tm;function toast(m){const e=$("#toast");e.textContent=m;e.hidden=false;clea
 function locate(quiet){navigator.geolocation.getCurrentPosition(g=>{me=[g.coords.latitude,g.coords.longitude];if(meM)meM.remove();meM=L.marker(me,{icon:L.divIcon({className:"me",iconSize:[18,18]}),interactive:false}).addTo(map);
   const inside=me[0]>63&&me[0]<67&&me[1]>-25&&me[1]<-13;if(inside)map.setView(me,9);else if(!quiet)map.panTo(me);lists();if(sel)pick(sel)},()=>quiet||toast(t.noloc),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
 $("#locate").onclick=()=>locate(false);
+/* mapa offline w "O aplikacji" */
+let mapI=null;const mb=n=>Math.round(n/1e6)+" MB";
+function mapUi(){const e=$("#omap");if(!e)return;if(!A||!A.mapHave){e.innerHTML="";return}const p=A.mapProgress(),nw=mapHas&&mapI&&mapI.d>mapHas;
+  e.innerHTML=`<h2>${t.m_h}</h2><p>${mapHas?t.m_have:t.m_info}</p>${p>=0?`<div class="mbar"><i style="width:${p}%"></i></div><p>${t.m_load.replace("{p}",p)}</p><button class="btn" id="m-stop">${t.m_stop}</button>`:
+    (!mapHas||nw?`<button class="btn pri" id="m-get">${(nw?t.m_upd:t.m_get).replace("{s}",mb(mapI?mapI.s:33e6))}</button>`:"")+(mapHas?`<button class="btn" id="m-del">${t.m_del}</button>`:"")}`;
+  if($("#m-stop"))$("#m-stop").onclick=()=>A.mapStop();if($("#m-get"))$("#m-get").onclick=()=>net()?A.mapDownload():toast(t.nonet);
+  if($("#m-del"))$("#m-del").onclick=ev=>{const b=ev.currentTarget;if(b.dataset.sure)A.mapDelete();else{b.dataset.sure=1;b.textContent=t.m_sure}}}
+window.onMap=(ev,v)=>{if(ev==="info"){const x=v.split("|");mapI={d:x[0],s:+x[1]}}else if(ev==="load"){const i=$("#omap .mbar i");if(i&&+v){i.style.width=v+"%";$("#omap .mbar+p").textContent=t.m_load.replace("{p}",v);return}}
+  else{const h=A.mapHave();if(ev==="done"||ev==="gone"){if(offL&&map.hasLayer(offL))offL.remove();offL=null}mapHas=h;mapMode();if(ev!=="gone"&&ev!=="stop")toast(t["m_"+ev])}mapUi()};
 /* widoki */
-function show(v){view=v;$("#toast").hidden=true;["map","list","saved","about"].forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll("#nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));if(v==="map")map.invalidateSize()}
+function show(v){view=v;$("#toast").hidden=true;["map","list","saved","about"].forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll("#nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));if(v==="map")map.invalidateSize();if(v==="about"&&A&&A.mapHave&&!mapI)A.mapCheck()}
 function chips(){["#chips-map","#chips-list"].forEach(s=>{const e=$(s),x=e.scrollLeft;e.innerHTML=Object.keys(F).map(k=>`<button data-f="${k}" aria-pressed="${k===filter}">${t[k]}</button>`).join("");e.scrollLeft=x})}
 function render(){t=T[lang];document.documentElement.lang=lang;$("#nav").innerHTML=["map","list","saved","about"].map(v=>`<button data-v="${v}">${ic(v)}<span>${t[v]}</span></button>`).join("");
   $("#t-list").textContent=t.h_list;$("#t-saved").textContent=t.saved;$("#q").placeholder=t.search;$("#q").setAttribute("aria-label",t.search);$("#locate").setAttribute("aria-label",t.locate);
-  $("#v-about").innerHTML=t.aboutHtml(A?A.version():"dev");$("#v-about").querySelectorAll(".lnk").forEach(b=>b.insertAdjacentHTML("beforeend",ic("go")));
+  $("#v-about").innerHTML=t.aboutHtml(A?A.version():"dev");mapUi();$("#v-about").querySelectorAll(".lnk").forEach(b=>b.insertAdjacentHTML("beforeend",ic("go")));
   if(A&&A.updatesOn()){$("#v-about").insertAdjacentHTML("beforeend",`<button class="btn" id="chk" style="width:100%">${t.u_check}</button>`);$("#chk").onclick=()=>A.checkUpdate()}upd();
   $("#lang").innerHTML=[["pl","Polski"],["en","English"]].map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===lang}">${l[1]}</button>`).join("");chips();lists();show(view);if(sel)pick(sel)}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
@@ -159,5 +176,5 @@ function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.classList.toggle("
 $("#upd-go").onclick=()=>{busy="load";pct=0;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
 window.onUpdate=(ev,v)=>{if(ev==="new"){if(!busy)up=v}else if(ev==="load"||ev==="inst"){busy=ev;pct=ev==="inst"?100:+v}else{busy="";if(ev!=="idle")toast(t["u_"+ev])}upd()};
 window.onBack=()=>{if(open){detail(null);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
-render();pins();if(A&&A.hasLocation())locate(true);sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>document.hidden||sync());
+render();pins();ready=true;mapMode();if(A&&A.hasLocation())locate(true);sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>document.hidden||sync());
 })();
