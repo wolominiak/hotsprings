@@ -25,17 +25,24 @@ jobs:
           mkdir out
           for i in 1 2 3 4 5 6 7; do d=$(date -u -d "$i day ago" +%Y%m%d); curl -fsI "https://build.protomaps.com/$d.pmtiles" >/dev/null && break; d=; done
           test -n "$d"; echo "DAY=$d" >> "$GITHUB_ENV"
-          for z in 14 13 12; do pmtiles extract "https://build.protomaps.com/$d.pmtiles" out/z$z.pmtiles --bbox=-24.8,63.2,-13.2,66.7 --maxzoom=$z; done
-          ls -l out; pmtiles show out/z14.pmtiles
+          pmtiles extract "https://build.protomaps.com/$d.pmtiles" out/full.pmtiles --bbox=-24.8,63.2,-13.2,66.7 --maxzoom=13
+          ls -l out
+      - name: Odchudz (bez roslinnosci i nazw w innych jezykach)
+        run: |
+          git clone -q --depth 1 https://github.com/felt/tippecanoe /tmp/tc
+          sudo apt-get install -y -qq libsqlite3-dev zlib1g-dev
+          make -s -j4 -C /tmp/tc tile-join
+          k=; for p in name pgf:name kind kind_detail min_zoom population_rank ref shield_text is_bridge is_tunnel sort_rank elevation; do k="$k -y $p"; done
+          /tmp/tc/tile-join -q -f -pk -o out/map.pmtiles $k -j '{"landuse":["in","kind","glacier","aerodrome"]}' out/full.pmtiles
+          ls -l out
+          test "$(stat -c %s out/map.pmtiles)" -gt 15000000
       - name: Opublikuj
         run: |
-          s() { stat -c %s out/z$1.pmtiles; }
-          z=14; [ "$(s 14)" -gt 90000000 ] && z=13
-          f=iceland-$DAY.pmtiles; cp out/z$z.pmtiles "$f"
-          gh release view "map-$DAY" >/dev/null 2>&1 || gh release create "map-$DAY" --latest=false --title "Mapa offline $DAY" --notes "Islandia, poziomy 0-$z. Dane © OpenStreetMap (ODbL), kafelki Protomaps."
-          gh release upload "map-$DAY" "$f" --clobber
+          v=$DAY-2; f=iceland-$v.pmtiles; cp out/map.pmtiles "$f"
+          gh release view "map-$v" >/dev/null 2>&1 || gh release create "map-$v" --latest=false --title "Mapa offline $v" --notes "Islandia, poziomy 0-13. Dane © OpenStreetMap (ODbL), kafelki Protomaps."
+          gh release upload "map-$v" "$f" --clobber
           mkdir -p map
-          printf '{"date":"%s","zoom":%s,"size":%s,"sha256":"%s","url":"https://github.com/%s/releases/download/map-%s/%s","sizes":{"14":%s,"13":%s,"12":%s}}\n' "$DAY" $z "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" "$GITHUB_REPOSITORY" "$DAY" "$f" "$(s 14)" "$(s 13)" "$(s 12)" > map/latest.json
+          printf '{"date":"%s","size":%s,"sha256":"%s","url":"https://github.com/%s/releases/download/map-%s/%s"}\n' "$DAY" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" "$GITHUB_REPOSITORY" "$v" "$f" > map/latest.json
           cat map/latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
