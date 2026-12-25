@@ -1,6 +1,6 @@
 /* Trasa offline: siec drog z routes.bin (tools/build_routes.py, dane OpenStreetMap). Auto, potem w razie potrzeby pieszo. */
 const Router=(()=>{"use strict";
-const ONEWAY=1,ROUGH=2,CAR=4,FOOT=8,FERRY=16,FORD=32,WALK=4.500,OFF=3;let G=null,busy=null;
+const ONEWAY=1,ROUGH=2,CAR=4,FOOT=8,FERRY=16,FORD=32,TRACK=64,WALK=4.500,OFF=3;let G=null,busy=null;
 const seg=(y1,x1,y2,x2,c)=>Math.hypot((y1-y2)*1.113e-3,(x1-x2)*c*1.113e-3),cs=y=>Math.cos(y*Math.PI/180e5);
 function parse(buf){const b=new Uint8Array(buf);let p=4;if(String.fromCharCode(...b.subarray(0,4))!=="HSR1")throw new Error("routes");
   const vi=()=>{let r=0,s=1,x;do{x=b[p++];r+=(x&127)*s;s*=128}while(x>127);return r},zz=()=>{const n=vi();return n%2?-(n+1)/2:n/2};
@@ -25,7 +25,7 @@ function snap(la,lo,ok,max,n){const y=la*1e5,x=lo*1e5,c=cs(y),k=1.113e-3,o=[];le
   return o.sort((p,q)=>p.off-q.off).slice(0,n)}
 /* a,b: [lat,lon]; opt.rough: wolno jechac drogami 4x4. Zwraca {legs,km,...} albo null */
 function solve(a,b,opt){const {N,U,W,V,F,L,H,A}=G,D=new Float64Array(2*N).fill(Infinity),P=new Int32Array(2*N).fill(-1),Q=[],WM=2;/* godzina marszu liczy sie jak dwie jazdy */
-  const canCar=f=>f&CAR&&(opt.rough||!(f&ROUGH)),t=(e,m)=>F[e]&FERRY?L[e]/18+3:m?L[e]/WALK*WM:L[e]/V[e],usable=(e,m)=>m?F[e]&FOOT:canCar(F[e]);
+  const canCar=f=>f&CAR&&(opt.rough||!(f&ROUGH)),t=(e,m)=>F[e]&FERRY?L[e]/25+3:m?L[e]/WALK*WM:L[e]/V[e]*(F[e]&TRACK?10:1),usable=(e,m)=>m?F[e]&FOOT:canCar(F[e]);
   const push=(c,s)=>{let i=Q.length;Q.push([c,s]);while(i){const j=i-1>>1;if(Q[j][0]<=c)break;Q[i]=Q[j];i=j}Q[i]=[c,s]};
   const pop=()=>{const r=Q[0],x=Q.pop();if(Q.length){let i=0;for(;;){let j=2*i+1;if(j>=Q.length)break;if(j+1<Q.length&&Q[j+1][0]<Q[j][0])j++;if(Q[j][0]>=x[0])break;Q[i]=Q[j];i=j}Q[i]=x}return r};
   const st=[],off=d=>d/OFF*WM*1.500;
@@ -53,7 +53,7 @@ function solve(a,b,opt){const {N,U,W,V,F,L,H,A}=G,D=new Float64Array(2*N).fill(I
   if(s0.off>.03)put("off",[a,ll(s0.q)],s0.off,s0.off/OFF);
   for(const [e,x,y,m] of parts){const g=pts(e),c=cs(g[0][0]),z=[];let al=0;const lo=Math.min(x,y),hi=Math.max(x,y),cut=(p,q,l,d)=>{const r=l?(d-al)/l:0;return[p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r]};
     for(let i=1;i<g.length;i++){const l=seg(...g[i-1],...g[i],c);if(al+l>=lo-1e-9&&al<=hi+1e-9){if(!z.length)z.push(al>=lo?g[i-1]:cut(g[i-1],g[i],l,lo));z.push(al+l<=hi?g[i]:cut(g[i-1],g[i],l,hi))}al+=l}
-    if(x>y)z.reverse();const d=hi-lo,fe=F[e]&FERRY;put(fe?"ferry":m?"foot":"car",z.map(ll),d,fe?d/18:d/(m?WALK:V[e]));
+    if(x>y)z.reverse();const d=hi-lo,fe=F[e]&FERRY;put(fe?"ferry":m?"foot":"car",z.map(ll),d,fe?d/25:d/(m?WALK:V[e]));
     if(fe)R.ferry=true;else if(!m){if(F[e]&ROUGH)R.rough+=d;if(F[e]&FORD)R.ford=true;const r=G.refs[G.R[e]];if(r){const w=R.refs[R.refs.length-1];if(w&&w[0]===r)w[1]+=d;else R.refs.push([r,d])}}}
   if(end.g.off>.03)put("off",[ll(end.g.q),b],end.g.off,end.g.off/OFF);
   const sm=(k,f)=>legs.filter(l=>k.includes(l.k)).reduce((x,l)=>x+l[f],0);

@@ -266,6 +266,12 @@ public class MainActivity extends Activity {
             if (updater != null) runOnUiThread(() -> updater.install());
         }
 
+        /** Ekran nie gasnie, gdy na mapie jest trasa. */
+        @JavascriptInterface
+        public void keepOn(boolean on) {
+            runOnUiThread(() -> web.setKeepScreenOn(on));
+        }
+
         @JavascriptInterface
         public String mapHave() {
             return offline.have();

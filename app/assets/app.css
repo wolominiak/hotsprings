@@ -88,3 +88,9 @@ dl{margin:20px 20px 0;border-top:1px solid var(--line)}dl div{display:flex;justi
 .rep .al{margin:6px 0 12px;padding:10px 12px;border-radius:10px;font-weight:600;line-height:1.35}.al.warn{background:#fdf0cf;color:#5c3c00}.al.bad{background:#f9dcd3;color:#7a2410}
 .lks{display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:6px;border-top:1px solid var(--line)}.lks button{min-height:44px;font-weight:650;text-decoration:underline}
 #omap .btn{width:100%;margin-top:10px}.mbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0}.mbar i{display:block;height:100%;background:var(--water)}
+/* trasa */
+#route{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;background:var(--card);border-radius:18px;box-shadow:0 4px 18px rgba(23,38,43,.28);padding:14px 16px;max-height:52%;overflow-y:auto}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.25}.rh button{width:44px;height:44px;margin:-8px -10px -8px 0;display:grid;place-items:center;flex:none}
+.big2{font-size:24px;font-weight:750;line-height:1.25;margin-top:4px}#route p{margin:2px 0 0;line-height:1.4}#route .sv{font-size:14px;color:var(--soft)}#route ul{margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.4}#route .hint{margin-top:8px;font-weight:650;font-size:14.5px}
+.rf{display:flex;align-items:center;gap:12px;margin-top:12px}.rf button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:12px;font-weight:650}.rf button[aria-pressed=true]{background:var(--ink);color:#fff}.rf small{color:var(--soft);font-size:12.5px;line-height:1.35}
+#nav-rt{flex:0 1 auto;min-width:84px}

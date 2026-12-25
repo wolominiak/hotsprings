@@ -3,6 +3,7 @@
 Android (min. 8.0), po polsku i angielsku. Interfejs: `app/assets`, powłoka: `app/src`.
 
 - **Import OSM:** GitHub Actions raz w miesiącu odświeża `data/osm_candidates.json`. To tylko lista kandydatów, nic nie trafia samo do apki.
+- **Trasa:** `tools/build_routes.py` (GitHub Actions, co kwartał) buduje `app/assets/routes.bin`, liczy ją `app/assets/route.js`. Nowa sieć dróg trafia do użytkowników z kolejną wersją apki.
 - **Mapa offline:** `.github/workflows/offline-map.yml` co kwartał buduje plik i publikuje go w wydaniach, apka czyta `map/latest.json`.
 - **Warunki:** `supabase/functions/hotsprings-now` (projekt Supabase `rabaty`): MET Norway, Vegagerðin, NOAA, z pamięcią w tabeli `hotsprings_cache`.
 - **Zgłoszenia:** `db/hotsprings_reports.sql`, tabela w projekcie Supabase `rabaty`.
