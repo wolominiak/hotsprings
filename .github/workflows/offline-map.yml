@@ -1,0 +1,43 @@
+name: Mapa offline Islandii
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 5 */3 *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/offline-map.yml"]
+permissions:
+  contents: write
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Narzedzie pmtiles
+        run: |
+          url=$(gh api repos/protomaps/go-pmtiles/releases/latest --jq '.assets[].browser_download_url | select(test("Linux_x86_64.tar.gz$"))')
+          curl -fsSL "$url" | tar xz -C /usr/local/bin pmtiles
+      - name: Wytnij Islandie z dziennej mapy Protomaps (dane OpenStreetMap)
+        run: |
+          mkdir out
+          for i in 1 2 3 4 5 6 7; do d=$(date -u -d "$i day ago" +%Y%m%d); curl -fsI "https://build.protomaps.com/$d.pmtiles" >/dev/null && break; d=; done
+          test -n "$d"; echo "DAY=$d" >> "$GITHUB_ENV"
+          for z in 14 13 12; do pmtiles extract "https://build.protomaps.com/$d.pmtiles" out/z$z.pmtiles --bbox=-24.8,63.2,-13.2,66.7 --maxzoom=$z; done
+          ls -l out; pmtiles show out/z14.pmtiles
+      - name: Opublikuj
+        run: |
+          s() { stat -c %s out/z$1.pmtiles; }
+          z=14; [ "$(s 14)" -gt 90000000 ] && z=13
+          f=iceland-$DAY.pmtiles; cp out/z$z.pmtiles "$f"
+          gh release view "map-$DAY" >/dev/null 2>&1 || gh release create "map-$DAY" --latest=false --title "Mapa offline $DAY" --notes "Islandia, poziomy 0-$z. Dane © OpenStreetMap (ODbL), kafelki Protomaps."
+          gh release upload "map-$DAY" "$f" --clobber
+          mkdir -p map
+          printf '{"date":"%s","zoom":%s,"size":%s,"sha256":"%s","url":"https://github.com/%s/releases/download/map-%s/%s","sizes":{"14":%s,"13":%s,"12":%s}}\n' "$DAY" $z "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" "$GITHUB_REPOSITORY" "$DAY" "$f" "$(s 14)" "$(s 13)" "$(s 12)" > map/latest.json
+          cat map/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add map/latest.json
+          git diff --cached --quiet || (git commit -m "Mapa offline $DAY" && git pull --rebase && git push)
