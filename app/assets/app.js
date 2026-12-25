@@ -4,6 +4,9 @@ const mem={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retu
 let lang=mem.get("lang",null)||((navigator.language||"en").toLowerCase().startsWith("pl")?"pl":"en"),t=T[lang];
 let saved=new Set(mem.get("saved",[])),view="map",filter="all",me=null,sel=null,open=null;
 const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>',list:'<path d="M4 6h16M4 12h16M4 18h10"/>',saved:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',wild:'<path d="M8 4c-2 2.5 2 4 0 7M12 4c-2 2.5 2 4 0 7M16 4c-2 2.5 2 4 0 7M4 16c2.7 3.5 13.3 3.5 16 0"/>',pool:'<path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 19.5c2 2 4 2 6 0s4-2 6 0 4 2 6 0M8 12V6a2 2 0 0 1 4 0M16 12V6"/>',ban:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
+I.sun='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>';I.moon='<path d="M19.5 14.5A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z"/>';
+const CL='<path d="M7 17.500a4 4 0 0 1-.3-8A5.500 5.500 0 0 1 17.300 10a3.800 3.800 0 0 1 .2 7.500z"/>',CU='<path d="M7 13.500a3.700 3.700 0 0 1-.3-7.400A5.200 5.200 0 0 1 16.800 6.700a3.500 3.500 0 0 1 .4 6.800z"/>';
+I.cloud=CL;I.part='<path d="M9 6.500A3.500 3.500 0 0 1 15 5M12 1.500v1M18.500 4l-.7.7M5.500 4l.7.7"/><path d="M7 19a3.800 3.800 0 0 1-.3-7.600A5.300 5.300 0 0 1 17 12a3.500 3.500 0 0 1 .3 7z"/>';I.rain=CU+'<path d="M8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/>';I.snow=CU+'<path d="M7.500 18v.1M12 17v.1M16.500 18v.1M9.700 21v.1M14.300 21v.1"/>';I.fog='<path d="M4 8h16M6.500 12H20M4 16h13"/>';
 I.lagoon=I.spring=I.wild;
 const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
 const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -55,11 +58,11 @@ function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHT
   <div class="bar"><button id="back" aria-label="${t.back}">${ic("back")}</button><button id="fav" class="${saved.has(id)?"on":""}" aria-label="${saved.has(id)?t.unsave:t.save}">${ic("saved")}</button></div>
   ${p.temp&&!isOff(p)?`<div class="big">${p.temp}<i>°C</i></div>`:""}<h1>${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></header>
   <div class="status ${cls(s)}">${t["s_"+s]}<small>${sd}</small></div>
-  <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}
+  <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}${p.status==="closed"?"":`<section class="rep now" id="now"></section>`}
   ${isNew(p)?`<section class="rep" id="rep"></section>`:""}${hasVis(p)?`<section class="rep" id="vis"></section>`:""}<dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
   <p class="src">${isNew(p)?(p.fx?t.fixed:t.approx2)+(p.sure?"":" "+t.unsure)+"</p></div>":(p.exact?"":t.approx+" ")+t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))+"</p></div>"}
   ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${isNew(p)&&!p.fx?t.onmap:t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
-  d.hidden=false;if(isNew(p))repUi(p);if(hasVis(p))visUi(p);$("#back").onclick=()=>detail(null);
+  d.hidden=false;if($("#now"))nowUi(p);if(isNew(p))repUi(p);if(hasVis(p))visUi(p);$("#back").onclick=()=>detail(null);
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
   if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)&&!p.fx?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
@@ -77,6 +80,33 @@ async function sync(){if(busyS){again=true;return}if(A?!A.isOnline():!navigator.
     const vs={};(await rpc("hotsprings_visits_recent",{})).forEach(x=>(vs[x.place]=vs[x.place]||[]).push(x));vsum=vs;mem.set("vsum",vsum);
     sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum);fixPos();lists();sel?pick(sel):pins()}catch{}
   busyS=false;if(open&&!gps&&($("#rep")||$("#vis"))){const y=$("#detail .body").scrollTop;detail(open);$("#detail .body").scrollTop=y}if(again){again=false;sync()}}
+/* warunki: pogoda (MET Norway), najblizsza droga (Vegagerdin), zorza (Kp NOAA + chmury + ciemnosc). Funkcja: supabase/functions/hotsprings-now */
+const NOW="https://lnekyylbzndlflgqpeyc.supabase.co/functions/v1/hotsprings-now";let nowC=mem.get("now",{}),nowL=null,nowErr=null;
+const nkey=p=>p.lat.toFixed(2)+","+p.lon.toFixed(2),hh=s=>s.slice(11,13)+":00",dec=x=>String(Math.round(x*10)/10).replace(".",lang==="pl"?",":".");
+async function nowGet(p,k){if(nowL===k)return;nowL=k;nowErr=null;try{const c=new AbortController(),m=setTimeout(()=>c.abort(),25000);try{const [a,b]=k.split(","),r=await fetch(NOW+"?lat="+a+"&lon="+b,{headers:{apikey:KEY},signal:c.signal,referrerPolicy:"no-referrer"});if(!r.ok)throw r.status;const j=await r.json();if(!j.w&&!j.r)throw 0;
+    nowC[k]={t:Date.now(),d:j};nowC=Object.fromEntries(Object.entries(nowC).sort((x,y)=>y[1].t-x[1].t).slice(0,25));mem.set("now",nowC)}finally{clearTimeout(m)}}catch{nowErr=k}
+  if(nowL===k)nowL=null;if(open===p.id&&$("#now"))nowUi(p,true)}
+/* wysokosc slonca w stopniach */
+function sunAlt(ms,lat,lon){const r=Math.PI/180,d=ms/864e5-10957.5,g=(357.529+.98560028*d)*r,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=23.439*r,ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),dc=Math.asin(Math.sin(e)*Math.sin(l)),ha=(280.46062+360.98564737*d+lon)*r-ra;
+  return Math.asin(Math.sin(lat*r)*Math.sin(dc)+Math.cos(lat*r)*Math.cos(dc)*Math.cos(ha))/r}
+/* zorza: szacunek 0-3 dla kazdej ciemnej godziny z najblizszej doby */
+function aurora(h,kp,p){if(!kp)return null;let b=null;for(const x of h.slice(0,24)){const ms=+new Date(x[0]);if(sunAlt(ms+18e5,p.lat,p.lon)>-9)continue;const k=kp.filter(q=>+new Date(q[0])<=ms).pop();if(!k)continue;
+    const s=x[6]>70||x[5]>0?0:Math.max(1,(k[1]>=4?3:k[1]>=2?2:1)-(x[6]>40?1:0));if(!b||s>b.s||s===b.s&&x[6]<b.c)b={s,c:x[6],k:k[1],h:x[0]}}return b}
+const sky=s=>{const b=s.replace(/_.*/,""),l=/^light/.test(b)?t.n_light:/^heavy/.test(b)?t.n_heavy:"";return /thunder/.test(b)?[t.n_thunder,"rain"]:/snow/.test(b)?[l+t.n_snow,"snow"]:/sleet/.test(b)?[l+t.n_sleet,"snow"]:/rain/.test(b)?[l+t.n_rain,"rain"]:b==="fog"?[t.n_fog,"fog"]:b==="cloudy"?[t.n_cloudy,"cloud"]:b==="partlycloudy"?[t.n_part,"part"]:[b==="fair"?t.n_fair:t.n_clear,/night|polar/.test(s)?"moon":"sun"]};
+const BADR=["LOKAD","OFAERT_ANNAD","OFAERT_VEDUR","FLUGHALT","THUNGFAERT","FAERT_FJALLABILUM"];
+function nowUi(p,done){const e=$("#now"),k=nkey(p),c=nowC[k],age=c?(Date.now()-c.t)/6e4:1e9,on=A?A.isOnline():navigator.onLine;
+  if(age>20&&on&&!done)nowGet(p,k);const wait=nowL===k;
+  if(!c||age>720){e.innerHTML=`<h2>${t.n_h}</h2><p class="sv">${wait?t.n_wait:t.n_none}</p>`;return}
+  const d=c.d,h=d.w?d.w.h.filter(x=>+new Date(x[0])>Date.now()-36e5):[];let o="";
+  if(h.length){const f=h[0],y=sky(f[4]),cols=[3,6,9,12].map(i=>h[i]).filter(Boolean),mx=h.slice(0,13).reduce((a,x)=>x[2]>a[2]?x:a);
+    o+=`<div class="wx">${ic(y[1])}<b>${Math.round(f[1])||0}°</b><span>${y[0]}<br>${t.n_wind.replace("{x}",Math.round(f[2]))}</span></div><div class="hrs">${cols.map(x=>`<div><small>${hh(x[0])}</small>${ic(sky(x[4])[1])}<b>${Math.round(x[1])||0}°</b><small>${Math.round(x[2])} m/s</small></div>`).join("")}</div>`;
+    if(mx[2]>=15)o+=`<p class="al ${mx[2]>=20?"bad":"warn"}">${(mx[2]>=20?t.n_storm:t.n_strong).replace("{x}",Math.round(mx[2])).replace("{h}",hh(mx[0]))}</p>`}
+  if(d.r)o+=d.r.l.length?d.r.l.map(x=>`<div class="ln"><span>${(x.km<.5?t.n_road0:t.n_road).replace("{n}",x.nr||"").replace("{k}",dec(x.km))}${x.name?`<small></small>`:""}</span><b class="${BADR.includes(x.s)?"bad":["GREIDFAERT"].includes(x.s)?"good":"warn"}">${t.roads[x.s]||t.roads.OTHEKKT}${x.x&&t.rextra[x.x]?`<small>${t.rextra[x.x]}</small>`:""}</b></div>`).join(""):`<p class="sv">${t.n_noroad}</p>`;
+  const a=h.length?aurora(h,d.kp,p):null;
+  if(a)o+=`<div class="ln"><span>${t.n_aur}<small>${a.s?t.n_best.replace("{h}",hh(a.h)).replace("{c}",a.c).replace("{k}",dec(a.k)):t.n_clouds}</small></span><b class="${a.s>1?"good":""}">${t.n_ch[a.s]}</b></div>`;
+  const u=new Date(c.t);
+  e.innerHTML=`<h2>${t.n_h}</h2>${o}<div class="lks"><button data-url="https://umferdin.is/en">${t.n_l1}</button><button data-url="https://en.vedur.is/alerts">${t.n_l2}</button></div><p class="sv">${age>60?`<b>${t.n_old}</b> `:""}${t.n_src.replace("{d}",dmy(u.toLocaleDateString("sv"))+", "+u.toLocaleTimeString("pl",{hour:"2-digit",minute:"2-digit"}))}</p>`;
+  if(d.r)e.querySelectorAll(".ln>span>small:empty").forEach((s,i)=>s.textContent=d.r.l.filter(x=>x.name)[i].name)}
 /* "bylem dzis": vis["id|dzien"]={ok,t,c,s} */
 let vis=mem.get("vis",{}),vdel=mem.get("vdel",[]),gps=null;
 const today=()=>new Date().toLocaleDateString("sv"),ago=d=>Math.round((new Date(today()+"T12:00")-new Date(d+"T12:00"))/864e5);
