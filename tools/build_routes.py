@@ -81,6 +81,15 @@ for ns, (v, f, ref) in ways:
             else: parts = [seg]
             for s in parts: edges.append((s[0][0], s[-1][0], v, ff, ref, dp([(a, b) for _, a, b in s], 8e-5)))
             i = j
+# koniec promu samochodowego bez drogi (np. plac portowy): dolacz do najblizszej drogi
+road = {}
+for e in edges:
+    if e[3] & CAR and not e[3] & (FERRY | ONEWAY | TRACK): road[e[0]] = e[5][0]; road[e[1]] = e[5][-1]
+for e in [x for x in edges if x[3] & FERRY and x[3] & CAR]:
+    for n, c in ((e[0], e[5][0]), (e[1], e[5][-1])):
+        if n in road: continue
+        m = min(road, key=lambda r: km(c, road[r])); d = km(c, road[m]); print("port:", n, round(d, 2))
+        if .001 < d < .6: edges.append((n, m, 10, CAR | FOOT, "", [c, road[m]]))
 # tylko najwieksza spojna czesc
 par = {}
 def find(x):
