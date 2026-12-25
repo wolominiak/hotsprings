@@ -5,7 +5,7 @@ import json, math, pathlib, re, sys
 from collections import Counter, defaultdict
 import osmium
 ROOT = pathlib.Path(__file__).parent.parent
-ONEWAY, ROUGH, CAR, FOOT, FERRY, FORD = 1, 2, 4, 8, 16, 32
+ONEWAY, ROUGH, CAR, FOOT, FERRY, FORD, TRACK = 1, 2, 4, 8, 16, 32, 64
 SPEED = dict(motorway=85, trunk=82, primary=76, secondary=66, tertiary=58, unclassified=45, residential=32, living_street=15, service=22, road=35, track=20)
 PATHS = {"path", "footway", "bridleway", "steps", "cycleway", "pedestrian"}
 UNPAVED = {"unpaved", "gravel", "dirt", "ground", "compacted", "fine_gravel", "sand", "earth", "rock", "pebblestone", "mud"}
@@ -19,7 +19,7 @@ def classify(t):
     no = {"no", "private", "forestry", "agricultural", "military"}
     if t.get("route") == "ferry":
         car = t.get("motor_vehicle", t.get("motorcar", "no")) not in no
-        return 18, FERRY | FOOT | (CAR if car else 0), ""
+        return 25, FERRY | FOOT | (CAR if car else 0), ""
     h = t.get("highway", "").replace("_link", "")
     acc = t.get("access", "yes")
     foot = t.get("foot", acc) not in {"no", "private", "military"}
@@ -38,6 +38,7 @@ def classify(t):
     if rough: v = min(v, 28)
     f = (CAR if car else 0) | (FOOT if foot and h not in {"motorway", "trunk"} else 0) | (ROUGH if rough else 0)
     if t.get("oneway") in {"yes", "1", "true"} or t.get("junction") == "roundabout" or h == "motorway": f |= ONEWAY
+    if h == "track" and not ref: f |= TRACK
     if t.get("ford") in {"yes", "stepping_stones"}: f |= FORD
     return (max(5, round(v)), f, ref[:8]) if f & (CAR | FOOT) else None
 
@@ -53,6 +54,7 @@ class H(osmium.SimpleHandler):
         if t.get("oneway") == "-1": ns.reverse(); c = (c[0], c[1] | ONEWAY, c[2])
         if len(ns) < 2: return
         if not c[1] & CAR and not c[1] & FERRY and not any(near(a, b) for _, a, b in ns[::5] + ns[-1:]): return
+        if c[1] & FERRY: print('prom:', t.get('name'), {k: v for k, v in t.items() if k in ('motor_vehicle', 'motorcar', 'foot', 'duration', 'access', 'seasonal')}, ns[0], ns[-1])
         ways.append((ns, c)); use.update({n[0] for n in ns}); use.update((ns[0][0], ns[-1][0]))
 H().apply_file(sys.argv[1], locations=True)
 print("drogi:", len(ways), "brody:", len(fords))
@@ -86,6 +88,8 @@ def find(x):
     return x
 for e in edges: par[find(e[0])] = find(e[1])
 big = Counter(find(e[0]) for e in edges).most_common(1)[0][0]
+for e in edges:
+    if e[3] & FERRY and find(e[0]) != big: print('prom poza siecia:', e[0], e[1])
 allk = len(edges); edges = [e for e in edges if find(e[0]) == big]
 print("odcinki:", allk, "->", len(edges))
 q = lambda c: (round(c[0] * 1e5), round(c[1] * 1e5))

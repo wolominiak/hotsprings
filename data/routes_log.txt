@@ -1,3 +1,0 @@
-drogi: 92807 brody: 3207
-odcinki: 175977 -> 170169
-wezly: 139218 bajty: 2122554 {'pieszo': 7018, 'auto': 35413} 4x4: 19295 promy: 33
