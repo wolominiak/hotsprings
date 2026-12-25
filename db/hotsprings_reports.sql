@@ -1,3 +1,4 @@
+-- UWAGA: to stan do wersji 0.1.11. Nowsze zmiany (polozenie z GPS, tabela hotsprings_visits) sa w migracji Supabase "hotsprings_positions_and_visits".
 -- Zgloszenia uzytkownikow (projekt Supabase "rabaty", tabela osobna). Podglad: select * from hotsprings_summary();
 -- Tabela ma RLS bez polityk, wiec aplikacja dziala tylko przez dwie funkcje. Limit: 60 nowych na instalacje na dobe, 500 lacznie na godzine.
 create table public.hotsprings_reports (

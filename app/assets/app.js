@@ -7,15 +7,20 @@ const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>'
 I.lagoon=I.spring=I.wild;
 const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
 const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const st=p=>{if(ver(p))return ver(p);if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
-const cls=s=>({open:"",permission:"warn",season:"warn",check:"warn",yes:"",cyes:""})[s]??"bad";
+const st=p=>{if(vsum[p.id]&&vsum[p.id][0].closed&&hasVis(p))return"rclosed";if(ver(p))return ver(p);if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
+const cls=s=>({open:"",permission:"warn",season:"warn",rclosed:"warn",check:"warn",yes:"",cyes:""})[s]??"bad";
 const isOff=p=>["closed","look"].includes(p.status);
-let sum=mem.get("sum",{});const rep=mem.get("rep",{}),ver=p=>rep[p.id]?rep[p.id].ok?"yes":"gone":p.status==="check"&&sum[p.id]?({yes:"cyes",no:"cgone"})[sum[p.id].verdict]||"":"",isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"")+({yes:" yes",cyes:" yes",gone:" gone",cgone:" gone"}[ver(p)]||"");
+let sum=mem.get("sum",{}),vsum=mem.get("vsum",{});const hasVis=p=>!isOff(p)&&(p.status!=="check"||!!sum[p.id]&&sum[p.id].verdict==="yes"),rep=mem.get("rep",{}),ver=p=>rep[p.id]?rep[p.id].ok?"yes":"gone":p.status==="check"&&sum[p.id]?({yes:"cyes",no:"cgone"})[sum[p.id].verdict]||"":"",isNew=p=>p.status==="check",col=p=>isOff(p)?"off":p.type+(p.hot?" hot":"")+({yes:" yes",cyes:" yes",gone:" gone",cgone:" gone"}[ver(p)]||"");
 const season=p=>t.months[p.season[0]-1]+" - "+t.months[p.season[1]-1];
 const price=p=>p.fee!=="paid"?t["f_"+p.fee]:p.price?(p.ticket||p.type==="lagoon"?t.from:"{x}, "+t.fee1).replace("{x}",t.f_paid).replace("{p}",p.price):p.ticket?t.seeprice:t.f_paid;
 const dist=p=>{if(!me)return null;const r=Math.PI/180,a=(p.lat-me[0])*r,b=(p.lon-me[1])*r,h=Math.sin(a/2)**2+Math.cos(me[0]*r)*Math.cos(p.lat*r)*Math.sin(b/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const km=p=>{const d=dist(p);return d==null?"":d<10?d.toFixed(1).replace(".",lang==="pl"?",":".")+" km":Math.round(d)+" km"};
 const F={all:()=>1,now:p=>st(p)==="open",free:p=>p.fee!=="paid"&&!isOff(p)&&!isNew(p),lagoon:p=>p.type==="lagoon",wild:p=>p.type==="wild"||p.type==="spring"&&/yes/.test(ver(p)),pool:p=>p.type==="pool",check:p=>isNew(p)&&!ver(p)};
+/* polozenie z GPS: wlasny pomiar, potem wspolny z bazy; najwyzej 2 km od pinezki z mapy */
+const gap=(a,b,c,d)=>Math.hypot((a-c)*111.3,(b-d)*111.3*Math.cos(a*Math.PI/180));
+function fixPos(){P.forEach(p=>{if(!isNew(p))return;p.o=p.o||[p.lat,p.lon,p.nav];const r=rep[p.id],u=sum[p.id],ok=g=>g&&g[0]!=null&&gap(p.o[0],p.o[1],g[0],g[1])<=2,
+  g=[r&&r.ok&&r.g,u&&u.verdict!=="no"&&[u.lat,u.lon]].find(ok);p.fx=!!g;[p.lat,p.lon,p.nav]=g?[g[0],g[1],g[0]+","+g[1]]:p.o})}
+fixPos();
 /* mapa */
 const map=window.MAP=L.map("map",{zoomControl:false,minZoom:5,maxZoom:18,maxBounds:[[61.5,-29],[68.5,-9]],maxBoundsViscosity:.8});
 map.attributionControl.setPrefix(false).setPosition("bottomleft");
@@ -51,12 +56,12 @@ function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHT
   ${p.temp&&!isOff(p)?`<div class="big">${p.temp}<i>°C</i></div>`:""}<h1>${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></header>
   <div class="status ${cls(s)}">${t["s_"+s]}<small>${sd}</small></div>
   <div class="sec"><p>${p.desc[lang]}</p></div>${n?`<p class="note">${n}</p>`:""}
-  ${isNew(p)?`<section class="rep" id="rep"></section>`:""}<dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
-  <p class="src">${isNew(p)?t.approx2+(p.sure?"":" "+t.unsure)+"</p></div>":(p.exact?"":t.approx+" ")+t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))+"</p></div>"}
-  ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${isNew(p)?t.onmap:t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
-  d.hidden=false;if(isNew(p))repUi(p);$("#back").onclick=()=>detail(null);
+  ${isNew(p)?`<section class="rep" id="rep"></section>`:""}${hasVis(p)?`<section class="rep" id="vis"></section>`:""}<dl>${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>${gyg(p)}
+  <p class="src">${isNew(p)?(p.fx?t.fixed:t.approx2)+(p.sure?"":" "+t.unsure)+"</p></div>":(p.exact?"":t.approx+" ")+t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))+"</p></div>"}
+  ${p.status==="closed"?"":`<div class="act"><button class="btn" id="nav-go">${isNew(p)&&!p.fx?t.onmap:t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
+  d.hidden=false;if(isNew(p))repUi(p);if(hasVis(p))visUi(p);$("#back").onclick=()=>detail(null);
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
-  if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
+  if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)&&!p.fx?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
   if(tk)$("#buy").onclick=()=>{if(A?!A.isOnline():!navigator.onLine)return toast(t.nonet);const u=new URL(p.ticket);u.searchParams.set("partner_id","JIO7LWL");u.searchParams.set("utm_medium","online_publisher");u.searchParams.set("cmp","hotsprings_app");A?A.openTicket(u.href):window.open(u.href)}}
 /* zgloszenia uzytkownika: rep[id]={ok,t,d,s} (s = wyslane), del = usuniete, czekaja na wyslanie. Klucz jest publiczny, dostep ograniczaja funkcje w bazie (db/hotsprings_reports.sql) */
 const API="https://lnekyylbzndlflgqpeyc.supabase.co/rest/v1/rpc/",KEY="sb_publishable_HQJHJ_70ZzsMJWwq5Efe1w_ii5-E54a";
@@ -65,15 +70,37 @@ const dev=()=>{let d=mem.get("dev",null);if(!d){const b=crypto.getRandomValues(n
 const rpc=async(f,b)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),15000);try{const r=await fetch(API+f,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b),signal:c.signal,referrerPolicy:"no-referrer"});if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(k)}};
 async function sync(){if(busyS){again=true;return}if(A?!A.isOnline():!navigator.onLine)return;busyS=true;
   try{for(const id of [...del]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:null});del=del.filter(x=>x!==id);mem.set("del",del)}
-    for(const [id,r] of Object.entries(rep))if(!r.s&&by[id]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:r.ok,p_temp:r.t?RT[r.t]:null});if(rep[id]===r){r.s=1;mem.set("rep",rep)}}
-    sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum);lists();sel?pick(sel):pins()}catch{}
-  busyS=false;if(open&&isNew(by[open])&&$("#rep")){const y=$("#detail .body").scrollTop;detail(open);$("#detail .body").scrollTop=y}if(again){again=false;sync()}}
+    for(const [id,r] of Object.entries(rep))if(!r.s&&by[id]){await rpc("hotsprings_report",{p_place:id,p_device:dev(),p_exists:r.ok,p_temp:r.t?RT[r.t]:null,...(r.g?{p_lat:r.g[0],p_lon:r.g[1],p_acc:r.g[2]}:{})});if(rep[id]===r){r.s=1;mem.set("rep",rep)}}
+    for(const k of [...vdel]){const [id,d]=k.split("|");await rpc("hotsprings_visit",{p_place:id,p_device:dev(),p_day:d,p_open:null});vdel=vdel.filter(x=>x!==k);mem.set("vdel",vdel)}
+    for(const [k,r] of Object.entries(vis)){const [id,d]=k.split("|");if(ago(d)>13){delete vis[k];mem.set("vis",vis);continue}
+      if(!r.s&&by[id]){await rpc("hotsprings_visit",{p_place:id,p_device:dev(),p_day:d,p_open:r.ok,p_temp:r.t?RT[r.t]:null,p_crowd:r.c||null});if(vis[k]===r){r.s=1;mem.set("vis",vis)}}}
+    const vs={};(await rpc("hotsprings_visits_recent",{})).forEach(x=>(vs[x.place]=vs[x.place]||[]).push(x));vsum=vs;mem.set("vsum",vsum);
+    sum=Object.fromEntries((await rpc("hotsprings_summary",{})).map(x=>[x.place,x]));mem.set("sum",sum);fixPos();lists();sel?pick(sel):pins()}catch{}
+  busyS=false;if(open&&!gps&&($("#rep")||$("#vis"))){const y=$("#detail .body").scrollTop;detail(open);$("#detail .body").scrollTop=y}if(again){again=false;sync()}}
+/* "bylem dzis": vis["id|dzien"]={ok,t,c,s} */
+let vis=mem.get("vis",{}),vdel=mem.get("vdel",[]),gps=null;
+const today=()=>new Date().toLocaleDateString("sv"),ago=d=>Math.round((new Date(today()+"T12:00")-new Date(d+"T12:00"))/864e5);
+const redraw=id=>{if(open===id){const y=$("#detail .body").scrollTop;detail(id);$("#detail .body").scrollTop=y}lists();sel?pick(sel):pins();sync()};
+function visUi(p){const e=$("#vis"),k=p.id+"|"+today(),r=vis[k],C={empty:t.v_empty,few:t.v_few,many:t.v_many},temp=["wild","spring"].includes(p.type),u=vsum[p.id];
+  const grp=(a,h,on,x="")=>`<div class="opts">${Object.keys(a).map(i=>`<button data-${h}="${i}" aria-pressed="${on===i}">${a[i]}${x}</button>`).join("")}</div>`;
+  e.innerHTML=`<h2>${t.v_q}</h2><div class="two">${[[1,t.v_yes],[0,t.v_no]].map(x=>`<button data-o="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?(temp?`<p>${t.rp_t}</p>${grp(RT,"t",r.t," °C")}`:"")+`<p>${t.v_c}</p>${grp(C,"c",r.c)}`:""}<p class="sv">${r?`${(r.s?t.rp_sent:t.rp_wait).replace("{d}",dmy(today()))} <button id="vis-x">${t.rp_undo}</button>`:t.rp_info}</p>${u?`<div class="all"><b>${t.v_last}</b><ul>${u.map(x=>{const n=Math.max(0,ago(x.day));return `<li>${n<2?t.v_days[n]:t.v_ago.replace("{n}",n)}: ${[x.open_ok?t.v_yes.toLowerCase():t.v_no.toLowerCase(),x.temp?x.temp+" °C":"",x.crowd?C[x.crowd].toLowerCase():""].filter(Boolean).join(", ")}</li>`}).join("")}</ul></div>`:""}`;
+  const put=x=>{vdel=vdel.filter(i=>i!==k);if(x)vis[k]=x;else{delete vis[k];vdel.push(k)}mem.set("vis",vis);mem.set("vdel",vdel);redraw(p.id)};
+  e.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>put(b.dataset.o==="1"?{ok:true,t:r&&r.t||"",c:r&&r.c||""}:{ok:false,t:"",c:""}));
+  e.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>put({ok:true,c:r.c,t:r.t===b.dataset.t?"":b.dataset.t}));
+  e.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>put({ok:true,t:r.t,c:r.c===b.dataset.c?"":b.dataset.c}));
+  if(r)$("#vis-x").onclick=()=>put(null)}
+/* pomiar GPS przy zrodle: do 20 s, konczy przy 10 m, przyjmuje do 50 m */
+function measure(p,done){if(gps)return;let best=null;const end=()=>{navigator.geolocation.clearWatch(w);clearTimeout(k);gps=null;
+    if(!best)toast(t.noloc);else if(best.accuracy>50)toast(t.g_weak.replace("{m}",Math.round(best.accuracy)));else if(gap(p.o[0],p.o[1],best.latitude,best.longitude)>2)toast(t.g_far);
+    else if(rep[p.id]&&rep[p.id].ok)return done([+best.latitude.toFixed(6),+best.longitude.toFixed(6),Math.max(1,Math.round(best.accuracy))]);if(open===p.id)repUi(p)};
+  gps=p.id;const k=setTimeout(end,20000),w=navigator.geolocation.watchPosition(g=>{if(!best||g.coords.accuracy<best.accuracy)best=g.coords;if(best.accuracy<=10)end()},x=>{if(x.code===1)end()},{enableHighAccuracy:true,maximumAge:0,timeout:19000});repUi(p)}
 const dmy=d=>d.split("-").reverse().join(".");
 function repUi(p){const e=$("#rep"),r=rep[p.id],u=sum[p.id];
-  e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}<p class="sv">${r?`${(r.s?t.rp_sent:t.rp_wait).replace("{d}",dmy(r.d))} <button id="rep-x">${t.rp_undo}</button>`:t.rp_info}</p>${u?`<p class="all"><b>${t.rp_all}</b><br>${t.rp_cnt.replace("{y}",u.yes).replace("{n}",u.no)}${u.temp?" "+t.rp_tmp.replace("{x}",u.temp):""} ${t.rp_last.replace("{d}",dmy(u.last))}</p>`:""}`;
-  const put=x=>{if(x)rep[p.id]={...x,d:new Date().toLocaleDateString("sv")};else delete rep[p.id];del=del.filter(i=>i!==p.id);if(!x)del.push(p.id);mem.set("del",del);mem.set("rep",rep);const y=$("#detail .body").scrollTop;detail(p.id);$("#detail .body").scrollTop=y;lists();sel?pick(sel):pins();sync()};
-  e.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>put(b.dataset.r==="1"?{ok:true,t:r&&r.t||""}:{ok:false,t:""}));
-  e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>put({ok:true,t:r.t===b.dataset.k?"":b.dataset.k}));
+  e.innerHTML=`<h2>${r?t.rp_mine:t.rp_q}</h2><div class="two">${[[1,t.rp_yes],[0,t.rp_no]].map(x=>`<button data-r="${x[0]}" aria-pressed="${!!r&&r.ok===!!x[0]}">${ic(x[0]?"ok":"ban")}${x[1]}</button>`).join("")}</div>${r&&r.ok?`<p>${t.rp_t}</p><div class="opts">${Object.keys(RT).map(k=>`<button data-k="${k}" aria-pressed="${r.t===k}">${RT[k]} °C</button>`).join("")}</div>`:""}${r&&r.ok?`<button class="gps" id="gps"${gps?" disabled":""}>${gps===p.id?t.g_run:r.g?t.g_again:t.g_go}</button><p class="sv">${r.g?t.g_ok.replace("{m}",r.g[2]):t.g_info}</p>`:""}<p class="sv">${r?`${(r.s?t.rp_sent:t.rp_wait).replace("{d}",dmy(r.d))} <button id="rep-x">${t.rp_undo}</button>`:t.rp_info}</p>${u?`<p class="all"><b>${t.rp_all}</b><br>${t.rp_cnt.replace("{y}",u.yes).replace("{n}",u.no)}${u.temp?" "+t.rp_tmp.replace("{x}",u.temp):""} ${t.rp_last.replace("{d}",dmy(u.last))}</p>`:""}`;
+  const put=x=>{if(x)rep[p.id]={...x,d:new Date().toLocaleDateString("sv")};else delete rep[p.id];del=del.filter(i=>i!==p.id);if(!x)del.push(p.id);mem.set("del",del);mem.set("rep",rep);fixPos();redraw(p.id)};
+  e.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>put(b.dataset.r==="1"?{ok:true,t:r&&r.t||"",g:r&&r.g}:{ok:false,t:""}));
+  e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>put({ok:true,g:r.g,t:r.t===b.dataset.k?"":b.dataset.k}));
+  if($("#gps"))$("#gps").onclick=()=>measure(p,g=>put({ok:true,t:rep[p.id].t,g}));
   if(r)$("#rep-x").onclick=()=>put(null)}
 /* Zdjecie oferty z oficjalnego widzetu GYG. Znika, gdy miejsce ma wlasne zdjecie w photos/ */
 function gyg(p){if(!p.tour||p.photo||isOff(p)||(A?!A.isOnline():!navigator.onLine))return "";
