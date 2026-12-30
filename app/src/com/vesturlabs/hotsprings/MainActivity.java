@@ -33,12 +33,14 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String CUSTOM_TABS = "android.support.customtabs.action.CustomTabsService";
-    private static final int REQ_LOCATION = 7;
+    private static final int REQ_LOCATION = 7, REQ_NOTES = 8;
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private Updater updater;
     private OfflineMap offline;
+    private Shots shots;
+    private volatile boolean openPhotos;
     private FrameLayout root;
 
     @Override
@@ -68,6 +70,8 @@ public class MainActivity extends Activity {
         // Serwer kafelkow OSM wymaga, aby aplikacja sie przedstawiala.
         s.setUserAgentString(s.getUserAgentString() + " IcelandHotSprings/" + versionName() + " (" + getPackageName() + ")");
         offline = new OfflineMap(this, web);
+        shots = new Shots(this, web);
+        openPhotos = state == null && getIntent().getBooleanExtra("photos", false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
@@ -81,6 +85,7 @@ public class MainActivity extends Activity {
                 Uri u = r.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
                 if ("/offline/map".equals(u.getPath())) return offline.read(u.getQueryParameter("o"), u.getQueryParameter("l"));
+                if ("/shot".equals(u.getPath())) return shots.read(u.getQueryParameter("id"));
                 return asset(u.getPath());
             }
 
@@ -176,6 +181,20 @@ public class MainActivity extends Activity {
         if (code == REQ_LOCATION && geoCallback != null) {
             geoCallback.invoke(geoOrigin, hasLocationPermission(), false);
             geoCallback = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int code, Intent data) {
+        if (!shots.onResult(req, code, data)) super.onActivityResult(req, code, data);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i.getBooleanExtra("photos", false)) {
+            openPhotos = true;
+            web.evaluateJavascript("window.onAdmin&&onAdmin()", null);
         }
     }
 
@@ -311,6 +330,51 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void keepOn(boolean on) {
             runOnUiThread(() -> web.setKeepScreenOn(on));
+        }
+
+        /** Zdjecie z aparatu albo z galerii; wynik odbiera shotTake(), a plik jest pod /shot?id= */
+        @JavascriptInterface
+        public void shotPick(boolean camera) {
+            runOnUiThread(() -> shots.pick(camera));
+        }
+
+        @JavascriptInterface
+        public String shotTake() {
+            return shots.take();
+        }
+
+        @JavascriptInterface
+        public void shotDelete(String id) {
+            shots.delete(id);
+        }
+
+        /** Telefon wlasciciela: powiadomienia o zdjeciach do akceptacji. Pusty numer je wylacza. */
+        @JavascriptInterface
+        public void admin(String device, boolean pl) {
+            runOnUiThread(() -> {
+                if (device.isEmpty()) {
+                    PhotoJob.disable(MainActivity.this);
+                    return;
+                }
+                PhotoJob.enable(MainActivity.this, device, pl);
+                if (Build.VERSION.SDK_INT >= 33 && !getPreferences(MODE_PRIVATE).getBoolean("asked", false) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTES);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void adminSeen(String last) {
+            PhotoJob.seen(MainActivity.this, last);
+        }
+
+        /** Czy apka zostala otwarta z powiadomienia o zdjeciach. */
+        @JavascriptInterface
+        public boolean adminOpen() {
+            boolean o = openPhotos;
+            openPhotos = false;
+            return o;
         }
 
         @JavascriptInterface

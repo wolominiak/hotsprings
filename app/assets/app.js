@@ -7,7 +7,7 @@ const I={map:'<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>'
 I.sun='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>';I.moon='<path d="M19.5 14.5A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z"/>';
 const CL='<path d="M7 17.500a4 4 0 0 1-.3-8A5.500 5.500 0 0 1 17.300 10a3.800 3.800 0 0 1 .2 7.500z"/>',CU='<path d="M7 13.500a3.700 3.700 0 0 1-.3-7.400A5.200 5.200 0 0 1 16.800 6.700a3.500 3.500 0 0 1 .4 6.800z"/>';
 I.cloud=CL;I.part='<path d="M9 6.500A3.500 3.500 0 0 1 15 5M12 1.500v1M18.500 4l-.7.7M5.500 4l.7.7"/><path d="M7 19a3.800 3.800 0 0 1-.3-7.600A5.300 5.300 0 0 1 17 12a3.500 3.500 0 0 1 .3 7z"/>';I.rain=CU+'<path d="M8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/>';I.snow=CU+'<path d="M7.500 18v.1M12 17v.1M16.500 18v.1M9.700 21v.1M14.300 21v.1"/>';I.fog='<path d="M4 8h16M6.500 12H20M4 16h13"/>';
-I.lagoon=I.spring=I.wild;I.down='<path d="M5 9l7 7 7-7"/>';
+I.lagoon=I.spring=I.wild;I.cam='<path d="M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>';I.pic='<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3 2.500 4-4 4.500 4"/>';I.down='<path d="M5 9l7 7 7-7"/>';
 const ic=(n,c="")=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n]}</svg>`;
 const norm=s=>s.toLowerCase().replace(/ð/g,"d").replace(/þ/g,"th").replace(/æ/g,"ae").replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const st=p=>{if(vsum[p.id]&&vsum[p.id][0].closed&&hasVis(p))return"rclosed";if(ver(p))return ver(p);if(p.status!=="open"||!p.season)return p.status;const m=new Date().getMonth()+1;return m>=p.season[0]&&m<=p.season[1]?"open":"season"};
@@ -75,18 +75,18 @@ function lists(){const q=norm($("#q").value.trim()),a=order(P.filter(p=>F[filter
 /* karta miejsca */
 function detail(id){open=id;const d=$("#detail");if(!id){d.hidden=true;d.innerHTML="";return}
   const p=by[id],s=st(p),tk=p.ticket&&!isOff(p),n=p.note[lang],sd=t["d_"+s].replace("{m}",p.season?season(p):"");
-  const T1=isOff(p)?"":short(p),free=isOff(p)||isNew(p)?"":p.fee==="paid"?t.f_paid:t.f_free,nl=p.name.length;
+  const T1=isOff(p)?"":short(p),free=isOff(p)||isNew(p)?"":p.fee==="paid"?t.f_paid:t.f_free,nl=p.name.length,h1=p.photo?null:ph.first(id),h0=p.photo?`photos/${id}.jpg`:h1?h1.src:"";
   const r=[[t.r_access,isOff(p)?"":t["a_"+p.access]],[t.r_change,isOff(p)||isNew(p)?"":t["c_"+p.changing]],[t.r_price,isOff(p)||isNew(p)||p.fee==="free"||price(p)===t.f_paid?"":price(p)],[t.r_temp,T1&&p.temp&&T1!==p.temp+"°"?p.temp+" °C":""],[t.r_year,isNew(p)?p.year||t.unknown:""],[t.r_season,p.season?season(p):""]].filter(x=>x[1]);
-  d.innerHTML=`<div class="body"><header class="hero ${col(p)}${p.photo?" pic":""}">${p.photo?`<img src="photos/${p.id}.jpg" alt="">`:`<div class="sc${p.type==="pool"?" pool":["blue-lagoon","earth-lagoon"].includes(id)?" milk":""}" aria-hidden="true"><i class="v${[...id].reduce((x,c)=>x*31+c.charCodeAt(0)>>>0,7)%3+1}"></i><i class="gl"></i><i class="wa"></i><i class="fg"></i></div>`}
+  d.innerHTML=`<div class="body"><header class="hero ${col(p)}${h0?" pic":""}">${h0?`<img src="${h0}" alt="">`:`<div class="sc${p.type==="pool"?" pool":["blue-lagoon","earth-lagoon"].includes(id)?" milk":""}" aria-hidden="true"><i class="v${[...id].reduce((x,c)=>x*31+c.charCodeAt(0)>>>0,7)%3+1}"></i><i class="gl"></i><i class="wa"></i><i class="fg"></i></div>`}
   <div class="bar"><button id="back" aria-label="${t.back}">${ic("back")}</button><button id="fav" class="${saved.has(id)?"on":""}" aria-label="${saved.has(id)?t.unsave:t.save}">${ic("saved")}</button></div>
   <div class="ht"><h1 class="${nl>22?"s":nl>14?"m":""}">${p.name}</h1><p>${t["t_"+p.type]} · ${t[p.region]}${me?" · "+km(p):""}</p></div></header>
   <div class="sheet ${col(p)}"><div class="lead">${T1?`<span class="big${T1.length>6?" l":""}">${T1}</span>`:""}<span><span class="st ${cls(s)}">${t["s_"+s]}</span>${free}</span></div><p class="why ${cls(s)}">${sd}</p>
   <dl class="facts">${r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl>
-  <p class="desc">${p.desc[lang]}</p>${n?`<p class="note">${n}</p>`:""}${p.status==="closed"?"":`<section class="rep now" id="now"></section>`}${gyg(p)}
+  <p class="desc">${p.desc[lang]}</p>${n?`<p class="note">${n}</p>`:""}${p.status==="closed"?"":`<section class="rep now" id="now"></section>`}<section class="rep" id="pho" hidden></section>${gyg(p)}
   ${isNew(p)?`<section class="rep" id="rep"></section>`:""}${hasVis(p)?`<section class="rep" id="vis"></section>`:""}
   <p class="src">${isNew(p)?(p.fx?t.fixed:t.approx2)+(p.sure?"":" "+t.unsure):(p.exact?"":t.approx+" ")+t.checked.replace("{d}",DATA.checked.split("-").reverse().join("."))}</p></div></div>
   ${p.status==="closed"?"":`<div class="act">${p.access==="boat"?"":`<button class="btn${tk?"":" pri"}" id="nav-rt">${t.r_go}</button>`}<button class="btn" id="nav-go">${isNew(p)&&!p.fx?t.onmap:t.go}</button>${tk?`<button class="btn pri" id="buy">${t.buy}</button>`:""}</div>`}`;
-  d.hidden=false;if($("#now"))nowUi(p);if(isNew(p))repUi(p);if(hasVis(p))visUi(p);$("#back").onclick=()=>detail(null);
+  d.hidden=false;if($("#now"))nowUi(p);ph.ui(p);if(h1)ph.hero(d.querySelector(".hero.pic>img"),id,h1);if(isNew(p))repUi(p);if(hasVis(p))visUi(p);$("#back").onclick=()=>detail(null);
   $("#fav").onclick=()=>{saved.has(id)?saved.delete(id):saved.add(id);mem.set("saved",[...saved]);const b=$("#fav");b.classList.toggle("on",saved.has(id));b.setAttribute("aria-label",saved.has(id)?t.unsave:t.save);lists()};
   if($("#nav-rt"))$("#nav-rt").onclick=()=>rtStart(p);
   if($("#nav-go"))$("#nav-go").onclick=()=>url("https://www.google.com/maps/"+(isNew(p)&&!p.fx?"search/?api=1&query=":"dir/?api=1&destination=")+encodeURIComponent(p.nav));
@@ -162,6 +162,8 @@ function gyg(p){if(!p.tour||p.photo||isOff(p)||(A?!A.isOnline():!navigator.onLin
   const u="https://widget.getyourguide.com/default/activities.frame?widget=activities&partner_id=JIO7LWL&number_of_items=1&cmp=hotsprings_app&tour_ids="+p.tour+"&locale_code="+(lang==="pl"?"pl-PL":"en-US");
   return `<iframe class="gyg" title="GetYourGuide" src="${u}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>`}
 const url=u=>A?A.openUrl(u):window.open(u);
+/* zdjecia od uzytkownikow: photos.js */
+const ph=Photos({$,A,by,mem,ic,toast:m=>toast(m),net,gap,today,dmy,dev,rpc,KEY,esc:s=>esc(s),dkm:k=>dkm(k),t:()=>t,lang:()=>lang,show:id=>{if(open!==id)detail(id)},redraw(){if(!open||gps)return;const y=$("#detail .body").scrollTop;detail(open);$("#detail .body").scrollTop=y}});
 let tm;function toast(m){const e=$("#toast");e.textContent=m;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,3500)}
 /* polozenie */
 function locate(quiet){navigator.geolocation.getCurrentPosition(g=>{me=[g.coords.latitude,g.coords.longitude];if(meM)meM.remove();meM=L.marker(me,{icon:L.divIcon({className:"me",iconSize:[18,18]}),interactive:false,zIndexOffset:9500}).addTo(map);
@@ -217,7 +219,7 @@ function render(){t=T[lang];document.documentElement.lang=lang;$("#nav").innerHT
   $("#t-list").textContent=t.h_list;$("#t-saved").textContent=t.saved;$("#q").placeholder=t.search;$("#sm span").textContent=t.search;$("#q").setAttribute("aria-label",t.search);$("#locate").setAttribute("aria-label",t.locate);
   $("#v-about").innerHTML=t.aboutHtml(A?A.version():"dev");mapUi();$("#v-about").querySelectorAll(".lnk").forEach(b=>b.insertAdjacentHTML("beforeend",ic("go")));
   if(A&&A.updatesOn()){$("#v-about").insertAdjacentHTML("beforeend",`<button class="btn" id="chk" style="width:100%">${t.u_check}</button>`);$("#chk").onclick=()=>A.checkUpdate()}upd();
-  if(rt)rtUi();$("#lang").innerHTML=[["pl","Polski"],["en","English"]].map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===lang}">${l[1]}</button>`).join("");$("#theme").innerHTML=["light","dark","auto"].map(v=>`<button data-th="${v}">${t["l_"+v]}</button>`).join("");chips();lists();show(view);if(sel)pick(sel);look()}
+  if(rt)rtUi();$("#lang").innerHTML=[["pl","Polski"],["en","English"]].map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===lang}">${l[1]}</button>`).join("");$("#theme").innerHTML=["light","dark","auto"].map(v=>`<button data-th="${v}">${t["l_"+v]}</button>`).join("");chips();lists();show(view);if(sel)pick(sel);look();ph.admUi()}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.v)show(d.v);else if(d.f){filter=d.f;chips();lists();if(sel&&!F[filter](by[sel]))pick(null);else{nearUi();pins()}$("#v-list").scrollTop=0}else if(d.id)detail(d.id);else if(d.th)setLook(d.th);else if(d.l){lang=d.l;mem.set("lang",lang);render()}else if(d.url)url(d.url)});
 $("#q").oninput=lists;
@@ -226,6 +228,6 @@ let up=null,busy="",pct=0;
 function upd(){const e=$("#upd");e.hidden=!up;if(!up)return;e.classList.toggle("busy",!!busy);e.classList.toggle("inst",busy==="inst");$("#upd-bar").style.width=pct+"%";e.querySelector("span").textContent=busy==="load"?t.u_load.replace("{p}",pct):busy==="inst"?t.u_inst:t.u_new.replace("{v}",up);$("#upd-go").textContent=t.u_go;$("#upd-x").innerHTML=ic("ban");$("#upd-x").setAttribute("aria-label",t.u_later)}
 $("#upd-go").onclick=()=>{busy="load";pct=0;upd();A.installUpdate()};$("#upd-x").onclick=()=>{up=null;upd()};
 window.onUpdate=(ev,v)=>{if(ev==="new"){if(!busy)up=v}else if(ev==="load"||ev==="inst"){busy=ev;pct=ev==="inst"?100:+v}else{busy="";if(ev!=="idle")toast(t["u_"+ev])}upd()};
-window.onBack=()=>{if(open){detail(null);return true}if(rt&&view==="map"){const id=rt.p.id;rtStop();pick(id);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
-render();ready=true;nearUi();map.fitBounds([[63.3,-24.4],[66.5,-13.6]],{paddingTopLeft:[0,90],animate:false});pins();mapMode();if(A&&A.hasLocation())locate(true);sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>document.hidden||sync());
+window.onBack=()=>{if(ph.close())return true;if(open){detail(null);return true}if(rt&&view==="map"){const id=rt.p.id;rtStop();pick(id);return true}if(sel&&view==="map"){pick(null);return true}if(view!=="map"){show("map");return true}return false};
+render();ready=true;nearUi();map.fitBounds([[63.3,-24.4],[66.5,-13.6]],{paddingTopLeft:[0,90],animate:false});pins();mapMode();if(A&&A.hasLocation())locate(true);sync();ph.start();window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>document.hidden||sync());
 })();
