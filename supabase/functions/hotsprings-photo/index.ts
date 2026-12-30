@@ -60,6 +60,21 @@ function clean(b: Uint8Array) {
   return o;
 }
 
+/** Podpis: jedna krotka linia, bez znakow sterujacych i zmieniajacych kierunek pisma. */
+function name(x: unknown) {
+  if (typeof x !== "string") return null;
+  const s = [...x.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 40).join("").trim();
+  return s && s.length <= 40 ? s : null;
+}
+function site(x: unknown) {
+  try {
+    const u = new URL(String(x ?? ""));
+    if (u.protocol !== "https:" || u.username || u.password || u.port || !/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(u.hostname)) return null;
+    u.hash = "";
+    return u.href.length <= 150 ? u.href : null;
+  } catch { return null; }
+}
+
 async function add(req: Request) {
   const m = JSON.parse(req.headers.get("x-meta") ?? "{}");
   if (!UUID.test(m.id) || !UUID.test(m.device) || !/^[a-z0-9-]{1,60}$/.test(m.place)) throw new Bad("meta");
@@ -73,17 +88,18 @@ async function add(req: Request) {
   if (raw.length > 1e6) throw new Bad("size", 413);
   const b = clean(raw), num = (x: unknown) => typeof x === "number" && isFinite(x) ? x : null;
   const km = num(m.km), la = num(m.lat), lo = num(m.lon), near = km !== null && km >= 0 && km <= 2 && la !== null && lo !== null && la >= 63 && la <= 67 && lo >= -25 && lo <= -13;
+  const credit = name(m.credit), link = credit ? site(m.link) : null;
   const day = /^20\d\d-[01]\d-[0-3]\d$/.test(m.taken ?? "") && !isNaN(+new Date(m.taken)) ? m.taken : null;
   await put(own, m.id, b);
   try {
-    await db("hotsprings_photos", "POST", { id: m.id, place: m.place, device: m.device, status: own ? "ok" : "wait", own, cam: m.cam === true, taken: day, km: km !== null && km >= 0 ? km : null, lat: near ? la : null, lon: near ? lo : null, decided_at: own ? new Date().toISOString() : null });
+    await db("hotsprings_photos", "POST", { id: m.id, place: m.place, device: m.device, status: own ? "ok" : "wait", own, cam: m.cam === true, taken: day, credit, link, km: km !== null && km >= 0 ? km : null, lat: near ? la : null, lon: near ? lo : null, decided_at: own ? new Date().toISOString() : null });
   } catch (e) { await drop(own, m.id).catch(() => {}); throw e; }
   return { status: own ? "ok" : "wait" };
 }
 
-const flagged = async () => (await db("hotsprings_photo_flags?select=photo,hotsprings_photos!inner(id,place,cam,taken,km,lat,lon,created_at,status)&hotsprings_photos.status=eq.ok&limit=500")) as any[];
+const flagged = async () => (await db("hotsprings_photo_flags?select=photo,hotsprings_photos!inner(id,place,cam,taken,km,lat,lon,credit,link,created_at,status)&hotsprings_photos.status=eq.ok&limit=500")) as any[];
 async function list() {
-  const w = await db("hotsprings_photos?status=eq.wait&select=id,place,cam,taken,km,lat,lon,created_at&order=created_at.asc&limit=40") as any[];
+  const w = await db("hotsprings_photos?status=eq.wait&select=id,place,cam,taken,km,lat,lon,credit,link,created_at&order=created_at.asc&limit=40") as any[];
   let sig: any[] = [];
   if (w.length) {
     const r = await fetch(`${URL0}/storage/v1/object/sign/hotsprings-wait`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 3600, paths: w.map((x) => x.id + ".jpg") }) });
@@ -94,13 +110,16 @@ async function list() {
   for (const x of await flagged()) { const p = x.hotsprings_photos; f.set(p.id, { ...p, flags: (f.get(p.id)?.flags ?? 0) + 1 }); }
   return { admin: true, l: [...[...f.values()].map((x) => ({ ...x, url: `${URL0}/storage/v1/object/public/hotsprings-photos/${x.id}.jpg` })), ...w.map((x) => ({ ...x, url: URL0 + "/storage/v1" + sig.find((s) => s.path === x.id + ".jpg")?.signedURL }))] };
 }
-async function decide(id: string, ok: boolean) {
+async function decide(id: string, ok: boolean, bare: boolean) {
   const p = (await db(`hotsprings_photos?id=eq.${id}&select=status`))[0];
   if (!p || p.status === "no") return;
   if (!ok) {
     await drop(p.status === "ok", id);
-    await db(`hotsprings_photos?id=eq.${id}`, "PATCH", { status: "no", km: null, lat: null, lon: null, decided_at: new Date().toISOString() });
-  } else if (p.status === "wait") {
+    await db(`hotsprings_photos?id=eq.${id}`, "PATCH", { status: "no", km: null, lat: null, lon: null, credit: null, link: null, decided_at: new Date().toISOString() });
+    return;
+  }
+  if (bare) await db(`hotsprings_photos?id=eq.${id}`, "PATCH", { credit: null, link: null });
+  if (p.status === "wait") {
     const r = await fetch(`${URL0}/storage/v1/object/authenticated/hotsprings-wait/${id}.jpg`, { headers: H });
     if (!r.ok) throw new Error("odczyt " + r.status);
     await put(true, id, new Uint8Array(await r.arrayBuffer()));
@@ -133,12 +152,16 @@ Deno.serve(async (req) => {
     }
     if (x.a === "set") {
       if (!await trusted(x.device)) throw new Bad("admin", 403);
-      await decide(x.id, x.ok === true);
+      await decide(x.id, x.ok === true, x.bare === true);
       return out({ ok: true });
     }
     if (x.a === "del") {
       const p = (await db(`hotsprings_photos?id=eq.${x.id}&device=eq.${x.device}&select=status`))[0];
       if (p) { if (p.status !== "no") await drop(p.status === "ok", x.id); await db(`hotsprings_photos?id=eq.${x.id}`, "DELETE"); }
+      return out({ ok: true });
+    }
+    if (x.a === "unsign") {
+      await db(`hotsprings_photos?id=eq.${x.id}&device=eq.${x.device}`, "PATCH", { credit: null, link: null });
       return out({ ok: true });
     }
     throw new Bad("a");

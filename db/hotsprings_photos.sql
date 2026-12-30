@@ -28,3 +28,17 @@ grant execute on function public.hotsprings_photos_ok() to anon, authenticated, 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
   ('hotsprings-wait', 'hotsprings-wait', false, 1000000, array['image/jpeg']),
   ('hotsprings-photos', 'hotsprings-photos', true, 1000000, array['image/jpeg']);
+
+-- 0.1.18: dobrowolny podpis i link; first = pierwsze przyjete zdjecie miejsca
+alter table public.hotsprings_photos add column credit text check (char_length(credit) between 1 and 40),
+  add column link text check (char_length(link) <= 150 and link ~ '^https://');
+drop function public.hotsprings_photos_ok();
+create function public.hotsprings_photos_ok() returns table (id uuid, place text, own boolean, credit text, link text, day date, first boolean)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.place, p.own, p.credit, p.link, coalesce(p.taken, p.created_at::date),
+    row_number() over (partition by p.place order by p.created_at, p.id) = 1
+  from public.hotsprings_photos p
+  where p.status = 'ok' and (select count(*) from public.hotsprings_photo_flags f where f.photo = p.id) < 2
+  order by p.own desc, p.decided_at desc limit 3000 $$;
+revoke all on function public.hotsprings_photos_ok() from public;
+grant execute on function public.hotsprings_photos_ok() to anon, authenticated, service_role;
