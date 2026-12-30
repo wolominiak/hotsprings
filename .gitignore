@@ -1,2 +1,6 @@
 build/
 __pycache__/
+*.p12
+*.keystore
+*.jks
+haslo.txt
