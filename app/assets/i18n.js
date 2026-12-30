@@ -1,5 +1,6 @@
 window.T={pl:{
 u_new:"Jest nowa wersja {v}",u_go:"Aktualizuj",u_load:"Pobieram aktualizację: {p}%",u_inst:"Instaluję. Potwierdź w oknie Androida. Apka się zamknie, potem otwórz ją ponownie.",u_later:"Później",u_check:"Sprawdź aktualizacje",u_none:"Masz najnowszą wersję.",u_err:"Nie udało się pobrać aktualizacji. Spróbuj ponownie później.",u_allow:"Zezwól na instalowanie z tej aplikacji i wróć tutaj.",
+near_h:"Blisko Ciebie",start_h:"Na dobry początek",l_light:"Jasny",l_dark:"Ciemny",l_auto:"Jak telefon",l_tolight:"Włącz jasny wygląd",l_todark:"Włącz ciemny wygląd",
 map:"Mapa",list:"Lista",saved:"Zapisane",about:"O aplikacji",search:"Szukaj po nazwie",h_list:"Miejsca do kąpieli",
 all:"Wszystkie",free:"Darmowe",lagoon:"Laguny i spa",wild:"Dzikie i małe",pool:"Baseny",check:"Do sprawdzenia",now:"Dostępne teraz",
 t_lagoon:"Laguna",t_wild:"Źródło",t_pool:"Basen",t_spring:"Źródło",
@@ -17,7 +18,7 @@ nonet:"Potrzebujesz połączenia, żeby kupić bilet.",noloc:"Nie udało się us
 nosaved:"Nie masz jeszcze zapisanych miejsc. Otwórz miejsce i dotknij serca, a znajdziesz je tutaj, także bez internetu.",
 count:"{n} miejsc",near:"{n} miejsc, najbliższe na górze (odległość w linii prostej)",approx:"Pinezka pokazuje położenie przybliżone. Nawigacja szuka miejsca po nazwie.",approx2:"Pinezka może być przesunięta o około 500 m, kieruj się opisem. Położenie: Náttúrufræðistofnun. Temperatura: Orkustofnun, OS-2024-19.",unsure:"Nie mamy pewności, że opis dotyczy dokładnie tego punktu.",checked:"Dane sprawdzone na podstawie źródeł w sieci: {d}. Na miejscu obowiązują znaki i decyzja właściciela.",
 months:["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"],
-aboutHtml:v=>`<h1>O aplikacji</h1><h2>Język</h2><div class="seg" id="lang"></div><div id="omap"></div>
+aboutHtml:v=>`<h1>O aplikacji</h1><h2>Wygląd</h2><div class="seg" id="theme"></div><h2>Język</h2><div class="seg" id="lang"></div><div id="omap"></div>
 <h2>Zanim wejdziesz do wody</h2><ul><li>Najpierw sprawdź temperaturę ręką. Źródła potrafią się nagle zmienić, a niektóre wrzą.</li><li>Umyj się bez kostiumu wszędzie tam, gdzie jest prysznic. To w Islandii zasada, nie sugestia.</li><li>Nie używaj mydła w naturalnych źródłach i zabierz śmieci.</li><li>Gdy widzisz zakaz albo zamkniętą bramę, zawróć.</li><li>Numer alarmowy: 112.</li></ul>
 <h2>Warunki w drodze</h2><button class="lnk" data-url="https://umferdin.is/">Stan dróg: umferdin.is</button><button class="lnk" data-url="https://www.vedur.is/">Pogoda: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Bezpieczeństwo: safetravel.is</button>
 <h2>Bilety i rezerwacje</h2><p>Bilety kupujesz na stronie GetYourGuide. Jeśli kupisz przez link z aplikacji, możemy otrzymać prowizję. Nie płacisz przez to więcej.</p><p>Aplikacja jest niezależna i nie jest prowadzona przez GetYourGuide ani przez opisywane miejsca.</p>
@@ -26,6 +27,7 @@ aboutHtml:v=>`<h1>O aplikacji</h1><h2>Język</h2><div class="seg" id="lang"></di
 <h2>Wydawca</h2><p>Vestur Labs<br>Gjafaland ehf., Aðalstræti 24, Ísafjörður, Islandia</p><p>Wersja ${v}</p>`},
 en:{
 u_new:"New version {v} is available",u_go:"Update",u_load:"Downloading update: {p}%",u_inst:"Installing. Confirm in the Android window. The app will close, then open it again.",u_later:"Later",u_check:"Check for updates",u_none:"You have the latest version.",u_err:"Could not download the update. Try again later.",u_allow:"Allow installs from this app, then come back here.",
+near_h:"Near you",start_h:"Good places to start",l_light:"Light",l_dark:"Dark",l_auto:"Like phone",l_tolight:"Switch to light look",l_todark:"Switch to dark look",
 map:"Map",list:"List",saved:"Saved",about:"About",search:"Search by name",h_list:"Places to soak",
 all:"All",free:"Free",lagoon:"Lagoons & spas",wild:"Wild & small",pool:"Pools",check:"Unconfirmed",now:"Available now",
 t_lagoon:"Lagoon",t_wild:"Hot spring",t_pool:"Pool",t_spring:"Hot spring",
@@ -43,7 +45,7 @@ nonet:"You need a connection to buy a ticket.",noloc:"Could not find your locati
 nosaved:"No saved places yet. Open a place and tap the heart, and you will find it here, even without internet.",
 count:"{n} places",near:"{n} places, nearest first (straight-line distance)",approx:"The pin shows an approximate position. Navigation searches for the place by name.",approx2:"The pin may be off by about 500 m, so go by the description. Position: Náttúrufræðistofnun. Temperature: Orkustofnun, OS-2024-19.",unsure:"We are not certain that the description belongs to exactly this point.",checked:"Checked against online sources: {d}. Signs on site and the landowner's decision always apply.",
 months:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
-aboutHtml:v=>`<h1>About</h1><h2>Language</h2><div class="seg" id="lang"></div><div id="omap"></div>
+aboutHtml:v=>`<h1>About</h1><h2>Look</h2><div class="seg" id="theme"></div><h2>Language</h2><div class="seg" id="lang"></div><div id="omap"></div>
 <h2>Before you get in</h2><ul><li>Test the temperature with your hand first. Springs can change suddenly, and some are boiling.</li><li>Shower without swimwear wherever there is a shower. In Iceland this is a rule, not a suggestion.</li><li>No soap in natural springs, and take your rubbish with you.</li><li>If you see a no entry sign or a closed gate, turn back.</li><li>Emergency number: 112.</li></ul>
 <h2>On the road</h2><button class="lnk" data-url="https://umferdin.is/en">Road conditions: umferdin.is</button><button class="lnk" data-url="https://en.vedur.is/">Weather: vedur.is</button><button class="lnk" data-url="https://safetravel.is/">Safety: safetravel.is</button>
 <h2>Tickets and bookings</h2><p>Tickets are sold on the GetYourGuide website. If you buy through a link in this app, we may earn a commission, at no extra cost to you.</p><p>This app is independent and is not operated by GetYourGuide or by the places listed.</p>

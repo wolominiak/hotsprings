@@ -4,13 +4,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' data: https://tile.openstreetmap.org;style-src 'self' 'unsafe-inline';frame-src https://widget.getyourguide.com;connect-src 'self' https://lnekyylbzndlflgqpeyc.supabase.co">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Iceland Hot Springs</title>
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="app.css"></head>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="app.css"><script src="theme.js"></script></head>
 <body>
+<!-- ciemna mapa: morze, lad i napisy rozdzielone po kanale czerwonym kafelkow OSM, drogi po roznicy czerwony-niebieski -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="night" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix values="1 0 0 0 0  2.200 0 -2.200 0 -.22  0 0 0 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.967 0.933 0.9 0.867 0.833 0.8 0.687 0.575 0.463 0.35 0.175 0 0 0 0.037 0.075 0.097 0.108 0.119 0.13 0.13 0.13 0.13 0.114 0.076 0.02"/></feComponentTransfer><feColorMatrix values=".85 .55 0 0 .05  .8 .5 0 0 .137  .72 .36 0 0 .22  0 0 0 1 0"/></filter></svg>
 <main>
-  <section id="v-map" class="view"><div id="map"></div>
-    <div id="chips-map" class="chips"></div>
-    <button id="locate" class="round"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" class="f"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-    <div id="peek" hidden></div><div id="route" hidden></div></section>
+  <section id="v-map" class="view"><div id="mapbox"><div id="map"></div>
+    <div id="maptop"><button id="sm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500 21 21"/></svg><span></span></button><div id="chips-map" class="chips"></div></div>
+    <div id="mbtn"><button id="thm" class="round"></button><button id="locate" class="round"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" class="f"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
+    <div id="peek" hidden></div><div id="route" hidden></div></div><div id="near" hidden></div></section>
   <section id="v-list" class="view scroll" hidden>
     <div class="top"><h1 id="t-list"></h1><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="chips-list" class="chips"></div></div>
     <p id="sum"></p><div id="list"></div></section>

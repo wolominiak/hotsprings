@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
@@ -14,6 +15,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -37,15 +39,16 @@ public class MainActivity extends Activity {
     private String geoOrigin;
     private Updater updater;
     private OfflineMap offline;
+    private FrameLayout root;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFFF4F6F5);
+        root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        paint(getPreferences(MODE_PRIVATE).getBoolean("dark", systemDark()));
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v, in) -> {
@@ -125,11 +128,38 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Paski systemowe i tlo pod nimi w kolorach jasnego albo ciemnego wygladu. */
+    @SuppressWarnings("deprecation")
+    private void paint(boolean dark) {
+        int c = dark ? 0xFF0A1A2C : 0xFFEEF3F5;
+        root.setBackgroundColor(c);
+        web.setBackgroundColor(c);
+        getWindow().setStatusBarColor(c);
+        getWindow().setNavigationBarColor(c);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController k = getWindow().getInsetsController();
+            int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (k != null) k.setSystemBarsAppearance(dark ? 0 : m, m);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        web.evaluateJavascript("window.onSys&&onSys()", null);
+    }
+
     private WebResourceResponse asset(String path) {
         try {
             String p = path.substring(1);
             String mime = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript"
-                    : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream";
+                    : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".jpg") ? "image/jpeg" : p.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
             return new WebResourceResponse(mime, mime.startsWith("text/") ? "utf-8" : null, getAssets().open(p));
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
@@ -264,6 +294,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate() {
             if (updater != null) runOnUiThread(() -> updater.install());
+        }
+
+        @JavascriptInterface
+        public boolean sysDark() {
+            return systemDark();
+        }
+
+        @JavascriptInterface
+        public void theme(boolean dark) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("dark", dark).apply();
+            runOnUiThread(() -> paint(dark));
         }
 
         /** Ekran nie gasnie, gdy na mapie jest trasa. */

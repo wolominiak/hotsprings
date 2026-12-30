@@ -15,3 +15,4 @@ Android (min. 8.0), po polsku i angielsku. Interfejs: `app/assets`, powłoka: `a
 - **Linki GYG:** partner `JIO7LWL`, kampania `hotsprings_app`, zawsze w przeglądarce.
 - **Zdjęcia:** płatne miejsca pokazują zdjęcie z widżetu GYG. Własne zdjęcie: zapisz je jako `app/assets/photos/<id>.jpg` (id z `make_places.py`, np. `hellulaug.jpg`, około 1200 px szerokości) i zbuduj. Trafi na górę karty i zastąpi widżet.
 - **Mapa:** kafelki OpenStreetMap wystarczą do testów. Przed dużym ruchem trzeba przejść na płatnego lub własnego dostawcę.
+- **Wygląd:** jasny, ciemny albo jak w telefonie (`theme.js`, `look()` w `app.js`, kolory w `app.css`). Kolor pinezki i wody oznacza temperaturę. Rysunki nagłówków tworzy `tools/make_scenes.py`. Ciemna mapa online to filtr `#night` w `index.html`, a offline osobna paleta w `offline.js`.
