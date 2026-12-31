@@ -21,7 +21,7 @@ Saved places, settings, the offline map and your location while you look at the 
 
 We use this to correct information about places and to show your photos. We check every photo before it appears. We do not sell this data or give it to advertisers.
 
-The random install number lets you change or remove what you sent. It is not your phone number or advertising ID.
+The random install number lets you change or remove what you sent. It is not your phone number or advertising ID. The app gets a shortened code made from it with each published photo, so people can hide photos from one person. The code cannot be turned back into the number.
 
 ## Services the app connects to
 
@@ -66,7 +66,7 @@ Zapisane miejsca, ustawienia, mapa offline oraz Twoje położenie, gdy oglądasz
 
 Używamy tego, żeby poprawiać informacje o miejscach i pokazywać Twoje zdjęcia. Sprawdzamy każde zdjęcie, zanim się pojawi. Nie sprzedajemy tych danych i nie przekazujemy ich reklamodawcom.
 
-Losowy numer instalacji pozwala zmienić lub usunąć to, co wysłałeś. Nie jest to numer telefonu ani identyfikator reklamowy.
+Losowy numer instalacji pozwala zmienić lub usunąć to, co wysłałeś. Nie jest to numer telefonu ani identyfikator reklamowy. Przy opublikowanym zdjęciu aplikacja dostaje skrót tego numeru, żeby dało się ukryć zdjęcia jednej osoby. Ze skrótu nie da się odtworzyć numeru.
 
 ## Usługi, z którymi łączy się aplikacja
 

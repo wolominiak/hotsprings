@@ -42,3 +42,16 @@ language sql stable security definer set search_path = '' as $$
   order by p.own desc, p.decided_at desc limit 3000 $$;
 revoke all on function public.hotsprings_photos_ok() from public;
 grant execute on function public.hotsprings_photos_ok() to anon, authenticated, service_role;
+
+-- 1.0.0: author = skrot numeru instalacji (nie da sie go odwrocic), zeby apka mogla ukryc wszystkie zdjecia jednej osoby
+drop function public.hotsprings_photos_ok();
+create function public.hotsprings_photos_ok() returns table (id uuid, place text, own boolean, credit text, link text, day date, first boolean, author text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.place, p.own, p.credit, p.link, coalesce(p.taken, p.created_at::date),
+    row_number() over (partition by p.place order by p.created_at, p.id) = 1,
+    left(encode(sha256(convert_to('hotsprings-author:' || p.device::text, 'UTF8')), 'hex'), 16)
+  from public.hotsprings_photos p
+  where p.status = 'ok' and (select count(*) from public.hotsprings_photo_flags f where f.photo = p.id) < 2
+  order by p.own desc, p.decided_at desc limit 3000 $$;
+revoke all on function public.hotsprings_photos_ok() from public;
+grant execute on function public.hotsprings_photos_ok() to anon, authenticated, service_role;

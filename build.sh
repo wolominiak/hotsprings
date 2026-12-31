@@ -3,7 +3,7 @@
 # BT = katalog build-tools, ANDROID_JAR = android.jar platformy 36
 # PLAY=1: pakiet do Google Play (build/*.aab), potrzebny jeszcze BUNDLETOOL = bundletool-all.jar
 set -euo pipefail; cd "$(dirname "$0")"
-VERSION_NAME=${VERSION_NAME:-1.0.0}; VERSION_CODE=${VERSION_CODE:-21}
+VERSION_NAME=${VERSION_NAME:-1.0.1}; VERSION_CODE=${VERSION_CODE:-22}
 BT=${BT:-$ANDROID_HOME/build-tools/36.0.0}; ANDROID_JAR=${ANDROID_JAR:-$ANDROID_HOME/platforms/android-36/android.jar}
 # klucz jest prywatny i nie ma go w repo: hotsprings.p12 i haslo.txt w katalogu KEYDIR
 KEYDIR=${KEYDIR:-$HOME/.hotsprings}; KEYSTORE=$KEYDIR/hotsprings.p12; KEY_ALIAS=hotsprings

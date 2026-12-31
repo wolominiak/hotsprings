@@ -143,3 +143,6 @@ svg:not(.leaflet-zoom-animated){width:24px;height:24px;fill:none;stroke:currentC
 .fp{position:relative;display:flex;flex-direction:column;max-height:88%;border-radius:26px 26px 0 0;background:var(--card);overflow:hidden}.fp.in{animation:up .22s ease-out}@keyframes up{from{transform:translateY(60%)}}@media(prefers-reduced-motion:reduce){.fp.in{animation:none}}
 .fbd{overflow-y:auto;padding:4px 20px 14px}.fbd h2{margin:16px 0 4px;font-size:16px;line-height:1.3;color:var(--soft)}
 .fo{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;font-size:17px;font-weight:600;border-bottom:1px solid var(--line)}.fo span{flex:1}.fo small{font-size:15px;font-weight:400;color:var(--soft)}.fo i{flex:none;width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--soft);border-radius:9px;color:transparent}.fo i svg{width:20px;height:20px;stroke-width:3}.fo[aria-checked=true] i{background:var(--acc);border-color:var(--acc);color:var(--on)}.btn:disabled{opacity:.45}
+
+#blk{margin-top:12px}#blk .btn{width:100%}
+.ovb .mp{text-decoration:underline;font-weight:650}

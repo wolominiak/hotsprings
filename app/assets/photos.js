@@ -4,9 +4,9 @@
    Po akceptacji zdjecie jest juz na wspolnej liscie pub[miejsce]=[{id}] */
 window.Photos=c=>{"use strict";
 const {$,A,by,mem,ic,esc,toast,net,gap,today,dmy,dkm,dev,rpc,KEY}=c,HOST="https://lnekyylbzndlflgqpeyc.supabase.co";
-let pub=mem.get("pho",{}),q=mem.get("phq",{}),hide=mem.get("phHide",[]),mine=mem.get("phm",[]),adm=mem.get("adm",false),busy=false,again=false,admN=0,admLast="",shot=null;
+let pub=mem.get("pho",{}),q=mem.get("phq",{}),hide=mem.get("phHide",[]),blk=mem.get("phBlk",[]),mine=mem.get("phm",[]),adm=mem.get("adm",false),busy=false,again=false,admN=0,admLast="",shot=null;
 const bad=new Set(),seen=new Set(),save=()=>mem.set("phq",q),t=()=>c.t(),drop=id=>{if(A&&A.shotDelete)A.shotDelete(id)};
-const list=id=>(pub[id]||[]).filter(x=>!hide.includes(x.id)&&!bad.has(x.id)),src=id=>HOST+"/storage/v1/object/public/hotsprings-photos/"+id+".jpg";
+const list=id=>(pub[id]||[]).filter(x=>!hide.includes(x.id)&&!blk.includes(x.a)&&!bad.has(x.id)),src=id=>HOST+"/storage/v1/object/public/hotsprings-photos/"+id+".jpg";
 const api=async(b,meta)=>{const k=new AbortController(),w=setTimeout(()=>k.abort(),meta?90000:20000);
   try{const r=await fetch(HOST+"/functions/v1/hotsprings-photo",{method:"POST",headers:meta?{apikey:KEY,"Content-Type":"image/jpeg","x-meta":JSON.stringify(meta).replace(/[\u007f-\uffff]/g,x=>"\\u"+x.charCodeAt(0).toString(16).padStart(4,"0"))}:{apikey:KEY,"Content-Type":"application/json"},body:meta?b:JSON.stringify({...b,device:dev()}),signal:k.signal,referrerPolicy:"no-referrer"});
     if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(w)}};
@@ -21,7 +21,7 @@ async function send(){let ch=false;
   return ch}
 async function status(){if(!Object.values(q).some(x=>x.s==="wait"))return false;let ch=false;const l=Object.fromEntries((await api({a:"mine"})).map(x=>[x.id,x.status]));
   for(const id of Object.keys(q))if(q[id].s==="wait"&&l[id]!=="wait"){ch=true;drop(id);if(l[id]==="no")q[id].s="no";else{delete q[id];if(l[id]==="ok")toast(t().ph_acc)}}save();return ch}
-async function fresh(){const n={};(await rpc("hotsprings_photos_ok",{})).forEach(x=>{if(by[x.place])(n[x.place]=n[x.place]||[]).push({id:x.id,...(x.credit?{c:x.credit}:{}),...(x.credit&&x.link?{l:x.link}:{}),...(x.first?{f:x.day}:{})})});const was=mem.get("pho",null),same=JSON.stringify(n)===JSON.stringify(pub);pub=n;mem.set("pho",n);if(!same)c.changed();if(last&&(!same||was===null))nudge(...last);return!same}
+async function fresh(){const n={};(await rpc("hotsprings_photos_ok",{})).forEach(x=>{if(by[x.place])(n[x.place]=n[x.place]||[]).push({id:x.id,...(x.author?{a:x.author}:{}),...(x.credit?{c:x.credit}:{}),...(x.credit&&x.link?{l:x.link}:{}),...(x.first?{f:x.day}:{})})});const was=mem.get("pho",null),same=JSON.stringify(n)===JSON.stringify(pub);pub=n;mem.set("pho",n);if(!same)c.changed();if(last&&(!same||was===null))nudge(...last);return!same}
 async function sync(){if(busy){again=true;return}if(!net())return;busy=true;let ch=false;
   for(const f of [send,status,fresh])try{if(await f())ch=true}catch{}
   try{if(adm||mem.get("dev",null)&&mem.get("admC","")!==today())await check()}catch{}
@@ -56,7 +56,7 @@ function got(){const w=A&&A.shotTake?A.shotTake():"";if(!w)return;let m;try{m=JS
   open(`<div class="ovb"><img class="big" src="/shot?id=${m.id}" alt="">
     <button class="tg" id="sg" role="switch" aria-checked="${!!sg.on}"><span>${T.sg_on}<small>${T.sg_info}</small></span><i></i></button>
     <div id="sg-f"${sg.on?"":" hidden"}><label for="sg-n">${T.sg_name}</label><input id="sg-n" maxlength="40" autocomplete="off" value="${esc(sg.n||"")}"><label for="sg-l">${T.sg_link}</label><input id="sg-l" maxlength="150" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="${T.sg_ph}" value="${esc(sg.l||"")}"><p class="sv" id="sg-e"></p></div>
-    <p>${T.ph_rule}</p></div><div class="act"><button class="btn" id="ph-no">${T.ph_cancel}</button><button class="btn pri" id="ph-go">${T.ph_send}</button></div>`,p.name);
+    <p>${T.ph_rule} <button class="mp" data-url="https://github.com/wolominiak/hotsprings/blob/main/RULES.md">${T.ph_rules}</button></p></div><div class="act"><button class="btn" id="ph-no">${T.ph_cancel}</button><button class="btn pri" id="ph-go">${T.ph_send}</button></div>`,p.name);
   const chk=()=>{sg.n=$("#sg-n").value.replace(/\s+/g," ").trim();sg.l=$("#sg-l").value.trim();const u=site(sg.l),e=$("#sg-e");e.classList.remove("bad");e.textContent=u?T.sg_go.replace("{x}",lname(u)):"";return u};
   if(sg.on)chk();$("#sg-n").oninput=$("#sg-l").oninput=chk;
   $("#sg").onclick=()=>{sg.on=!sg.on;$("#sg").setAttribute("aria-checked",sg.on);$("#sg-f").hidden=!sg.on;if(sg.on)$("#sg-n").focus()};
@@ -66,15 +66,17 @@ function own1(id){const x=q[id],T=t();if(!x)return;
   open(`<div class="ovb">${x.s==="no"?"":`<img class="big" src="/shot?id=${id}" alt="">`}<p>${{q:T.ph_qd,wait:T.ph_wd,no:T.ph_nod}[x.s]}</p></div><div class="act"><button class="btn" id="ph-del">${x.s==="no"?T.ph_hide:T.ph_del}</button></div>`,by[x.p].name);const i=$("#ov img");if(i)i.onerror=()=>i.remove();
   $("#ph-del").onclick=async()=>{if(x.s==="wait"){if(!net())return toast(T.nonet);try{await api({a:"del",id})}catch{return toast(T.ph_fail)}}delete q[id];save();drop(id);close();c.redraw()}}
 function view(pid,first){const l=list(pid),T=t(),my=id=>adm||mine.includes(id);if(!l.length)return;
-  open(`<div class="vw">${l.map(x=>`<figure><img src="${src(x.id)}" alt="">${by1(x,"cr")}${mine.includes(x.id)&&x.c?`<button data-un="${x.id}">${T.sg_del}</button>`:""}<button data-fl="${x.id}">${my(x.id)?T.ph_del:T.ph_flag}</button></figure>`).join("")}</div>`,by[pid].name);
+  open(`<div class="vw">${l.map(x=>`<figure><img src="${src(x.id)}" alt="">${by1(x,"cr")}${mine.includes(x.id)&&x.c?`<button data-un="${x.id}">${T.sg_del}</button>`:""}<button data-fl="${x.id}">${my(x.id)?T.ph_del:T.ph_flag}</button>${!my(x.id)&&x.a?`<button data-bl="${x.a}">${T.ph_block}</button>`:""}</figure>`).join("")}</div>`,by[pid].name);
   const v=$("#ov .vw");v.scrollLeft=l.findIndex(x=>x.id===first)*v.clientWidth;
   v.querySelectorAll("[data-un]").forEach(b=>b.onclick=async()=>{if(!net())return toast(T.nonet);b.disabled=true;try{await api({a:"unsign",id:b.dataset.un});Object.values(pub).flat().forEach(x=>{if(x.id===b.dataset.un){delete x.c;delete x.l}});mem.set("pho",pub);close();c.redraw();toast(T.sg_gone)}catch{b.disabled=false;toast(T.ph_fail)}});
-  v.querySelectorAll("[data-fl]").forEach(b=>b.onclick=async()=>{const id=b.dataset.fl;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T.m_sure;return}if(!net())return toast(T.nonet);b.disabled=true;
+  v.querySelectorAll("[data-bl]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T.ph_blsure;return}blk.push(b.dataset.bl);mem.set("phBlk",blk);close();c.redraw();c.changed();toast(T.ph_bld)});
+  v.querySelectorAll("[data-fl]").forEach(b=>b.onclick=async()=>{const id=b.dataset.fl;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=my(id)?T.m_sure:T.ph_flsure;return}if(!net())return toast(T.nonet);b.disabled=true;
     try{await api(adm?{a:"set",id,ok:false}:my(id)?{a:"del",id}:{a:"flag",id});hide.push(id);mem.set("phHide",hide);toast(my(id)?T.ph_gone:T.ph_flagged);close();c.redraw()}catch{b.disabled=false;toast(T.ph_fail)}})}
 
 /* tylko telefon wlasciciela: licznik, powiadomienia i lista do akceptacji */
 async function check(){const r=await api({a:"n"}),was=adm;adm=!!r.admin;mem.set("adm",adm);mem.set("admC",today());admN=r.n||0;admLast=r.last||"";if(A&&A.admin&&(adm||was))A.admin(adm?dev():"",c.lang()==="pl");admUi()}
 function admUi(){const e=$("#adm"),b=document.querySelector("#nav [data-v=about]"),o=b&&b.querySelector(".bdg");if(o)o.remove();if(b&&adm&&admN)b.insertAdjacentHTML("beforeend",`<i class="bdg">${admN}</i>`);
+  const u=$("#blk");if(u){u.hidden=!blk.length;u.innerHTML=blk.length?`<button class="btn" id="blk-go">${t().ph_unbl}: ${blk.length}</button>`:"";if(blk.length)$("#blk-go").onclick=()=>{blk=[];mem.set("phBlk",blk);c.changed();admUi();toast(t().ph_unbld)}}
   if(!e)return;e.hidden=!adm;e.innerHTML=adm?`<button class="btn${admN?" pri":""}" id="adm-go">${t().ad_h}: ${admN}</button>`:"";if(adm)$("#adm-go").onclick=review}
 async function review(){const T=t();open(`<div class="ovb" id="adl"><p>${T.n_wait}</p></div>`,T.ad_h);let l;const e=$("#adl");
   try{await check();if(!adm)return close();l=(await api({a:"list"})).l;if(A&&A.adminSeen&&admLast)A.adminSeen(admLast)}catch{e.innerHTML=`<p>${T.ph_fail}</p>`;return}
