@@ -12,7 +12,7 @@ Android (min. 8.0), po polsku i angielsku. Interfejs: `app/assets`, powłoka: `a
 - **Budowanie:** `BT=... ANDROID_JAR=... ./build.sh`, wynik w `build/`. Numer wersji: `VERSION_NAME`, `VERSION_CODE` (kod musi rosnąć przy każdej aktualizacji).
 - **Aktualizacje:** `./release.sh` buduje APK i zapisuje go w `update/` razem z `latest.json`. Po wypchnięciu na `main` zainstalowane apki pokażą pasek z przyciskiem. Do sklepu buduj z `PLAY=1`, wtedy ten mechanizm znika.
 - **Pobieranie:** https://github.com/wolominiak/hotsprings/raw/main/update/IcelandHotSprings.apk zawsze daje najnowszą wersję.
-- **Klucz:** od 0.1.19 prywatny, poza repo (`~/.hotsprings/hotsprings.p12` i `haslo.txt`). Ten sam klucz trzeba wgrać do Google Play jako klucz podpisywania aplikacji, wtedy wersja z linku zaktualizuje się ze sklepu. Do sklepu potrzebny jest jeszcze pakiet AAB.
+- **Klucz:** od 0.1.19 prywatny, poza repo (`~/.hotsprings/hotsprings.p12` i `haslo.txt`). Ten sam klucz trzeba wgrać do Google Play jako klucz podpisywania aplikacji, wtedy wersja z linku zaktualizuje się ze sklepu. Pakiet AAB do sklepu: `PLAY=1 BUNDLETOOL=... ./build.sh`. Polityka prywatności: `PRIVACY.md`.
 - **Linki GYG:** partner `JIO7LWL`, kampania `hotsprings_app`, zawsze w przeglądarce.
 - **Zdjęcia:** płatne miejsca pokazują zdjęcie z widżetu GYG. Własne zdjęcie: zapisz je jako `app/assets/photos/<id>.jpg` (id z `make_places.py`, np. `hellulaug.jpg`, około 1200 px szerokości) i zbuduj. Trafi na górę karty i zastąpi widżet.
 - **Mapa:** kafelki OpenStreetMap wystarczą do testów. Przed dużym ruchem trzeba przejść na płatnego lub własnego dostawcę.

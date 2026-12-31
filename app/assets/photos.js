@@ -24,7 +24,7 @@ async function status(){if(!Object.values(q).some(x=>x.s==="wait"))return false;
 async function fresh(){const n={};(await rpc("hotsprings_photos_ok",{})).forEach(x=>{if(by[x.place])(n[x.place]=n[x.place]||[]).push({id:x.id,...(x.credit?{c:x.credit}:{}),...(x.credit&&x.link?{l:x.link}:{}),...(x.first?{f:x.day}:{})})});const was=mem.get("pho",null),same=JSON.stringify(n)===JSON.stringify(pub);pub=n;mem.set("pho",n);if(!same)c.changed();if(last&&(!same||was===null))nudge(...last);return!same}
 async function sync(){if(busy){again=true;return}if(!net())return;busy=true;let ch=false;
   for(const f of [send,status,fresh])try{if(await f())ch=true}catch{}
-  try{if(adm||mem.get("dev",null)&&!mem.get("admC",false))await check()}catch{}
+  try{if(adm||mem.get("dev",null)&&mem.get("admC","")!==today())await check()}catch{}
   busy=false;if(ch)c.redraw();if(again){again=false;sync()}}
 
 /* podpis: nazwa i link sa dobrowolne. Link: @nick to Instagram, reszta to adres strony */
@@ -73,7 +73,7 @@ function view(pid,first){const l=list(pid),T=t(),my=id=>adm||mine.includes(id);i
     try{await api(adm?{a:"set",id,ok:false}:my(id)?{a:"del",id}:{a:"flag",id});hide.push(id);mem.set("phHide",hide);toast(my(id)?T.ph_gone:T.ph_flagged);close();c.redraw()}catch{b.disabled=false;toast(T.ph_fail)}})}
 
 /* tylko telefon wlasciciela: licznik, powiadomienia i lista do akceptacji */
-async function check(){const r=await api({a:"n"}),was=adm;adm=!!r.admin;mem.set("adm",adm);mem.set("admC",true);admN=r.n||0;admLast=r.last||"";if(A&&A.admin&&(adm||was))A.admin(adm?dev():"",c.lang()==="pl");admUi()}
+async function check(){const r=await api({a:"n"}),was=adm;adm=!!r.admin;mem.set("adm",adm);mem.set("admC",today());admN=r.n||0;admLast=r.last||"";if(A&&A.admin&&(adm||was))A.admin(adm?dev():"",c.lang()==="pl");admUi()}
 function admUi(){const e=$("#adm"),b=document.querySelector("#nav [data-v=about]"),o=b&&b.querySelector(".bdg");if(o)o.remove();if(b&&adm&&admN)b.insertAdjacentHTML("beforeend",`<i class="bdg">${admN}</i>`);
   if(!e)return;e.hidden=!adm;e.innerHTML=adm?`<button class="btn${admN?" pri":""}" id="adm-go">${t().ad_h}: ${admN}</button>`:"";if(adm)$("#adm-go").onclick=review}
 async function review(){const T=t();open(`<div class="ovb" id="adl"><p>${T.n_wait}</p></div>`,T.ad_h);let l;const e=$("#adl");
